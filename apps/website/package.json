@@ -36,8 +36,8 @@
 		"turndown": "7.2.5",
 		"typescript": "6.0.3",
 		"unified": "11.0.5",
-		"wrangler": "4.168.0",
-		"ws": "8.23.0"
+		"wrangler": "4.169.0",
+		"ws": "8.23.1"
 	},
 	"private": true,
 	"scripts": {
