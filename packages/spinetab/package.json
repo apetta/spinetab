@@ -13,7 +13,7 @@
 	},
 	"devDependencies": {
 		"@ai-sdk/react": "4.0.191",
-		"@apollo/client": "4.3.8",
+		"@apollo/client": "4.3.9",
 		"@jridgewell/sourcemap-codec": "1.6.0",
 		"@playwright/test": "1.65.2",
 		"@repo/typescript-config": "workspace:*",
@@ -26,7 +26,7 @@
 		"@types/react-dom": "19.3.0",
 		"@types/ws": "8.18.2",
 		"ai": "7.0.186",
-		"astro": "7.4.13",
+		"astro": "7.4.14",
 		"es-module-lexer": "3.0.5",
 		"expect-type": "1.4.0",
 		"graphql": "17.1.0",
