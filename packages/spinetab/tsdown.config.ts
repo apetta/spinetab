@@ -134,10 +134,10 @@ export default defineConfig([
 		plugins: [stripDeclarationMapReferences],
 		// tsdown emits CJS declarations from a separate rolldown run that has no
 		// user plugins, so the hook above cannot reach `.d.cts` chunks. That run
-		// emits declarations only; without a JS sourcemap setting the dts plugin
-		// writes neither a map nor a reference, and CJS JS maps are unaffected.
-		outputOptions: (options, _format, { cjsDts }) =>
-			cjsDts ? { ...options, sourcemap: false } : options,
+		// keeps the JS sourcemap setting: from tsdown 0.23.8 the `.d.cts` chunk
+		// hashes differ with and without sourcemaps, and the declaration-map
+		// build has them on. With `dts.sourcemap: false` the dts plugin drops the map
+		// and its reference itself.
 	},
 	{
 		...shared,
@@ -158,8 +158,8 @@ export default defineConfig([
 			/^astro(\/|$)/,
 		],
 		plugins: [stripDeclarationMapReferences],
-		outputOptions: (options, format, { cjsDts }) => ({
-			...(cjsDts ? { ...options, sourcemap: false } : options),
+		outputOptions: (options, format) => ({
+			...options,
 			// CommonJS chunks need .cjs in this type: module package; declaration output follows that extension.
 			chunkFileNames:
 				format === "cjs" ? "build/[name]-[hash].cjs" : "build/[name]-[hash].js",
