@@ -210,8 +210,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@tanstack/query-core':
-        specifier: 5.108.4
-        version: 5.108.4
+        specifier: 5.108.5
+        version: 5.108.5
       astro:
         specifier: 7.4.14
         version: 7.4.14(@types/node@24.19.4)(esbuild@0.28.2)(terser@5.51.4)(yaml@2.9.1)
@@ -316,14 +316,14 @@ importers:
         specifier: 2.3.6
         version: 2.3.6(@swc/helpers@0.5.24)
       '@tanstack/query-core':
-        specifier: 5.108.4
-        version: 5.108.4
+        specifier: 5.108.5
+        version: 5.108.5
       '@trpc/client':
-        specifier: 11.36.3
-        version: 11.36.3(@trpc/server@11.36.3(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3))(typescript@6.0.3)
+        specifier: 11.36.5
+        version: 11.36.5(@trpc/server@11.36.5(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/server':
-        specifier: 11.36.3
-        version: 11.36.3(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)
+        specifier: 11.36.5
+        version: 11.36.5(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
@@ -2069,17 +2069,17 @@ packages:
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
-  '@tanstack/query-core@5.108.4':
-    resolution: {integrity: sha512-2Ks5dlLWz4eXJrthOyG0qW3SLt3xx0RrQmAmN0rnmogiaaOYuWiAe6HAm9KE2b2v8nig+vraNz8fsfZ6fF6zFg==}
+  '@tanstack/query-core@5.108.5':
+    resolution: {integrity: sha512-jdRxvdXnM+BnmwRtKUjeSeML/Tqi/Nwe4tzMe9OtnQAZNGDe3fi2W2OeC3Tj1v77o5BtOEJQgjMKXVz+OOxKFQ==}
 
-  '@trpc/client@11.36.3':
-    resolution: {integrity: sha512-kddSGp67goYu/4LYA2QK7a+laekX8t9a30OOoLyc17Ds9AOKvUt4+c86OvQ02JheSxSLmqv/YLXNM3V4LaBLtA==}
+  '@trpc/client@11.36.5':
+    resolution: {integrity: sha512-DETjl/z3C5qHIwKVmU12nb1CpCw0fRVGfGLK+fLymJBFDY407rowv7YC2jnOW8hUYuguSbVOrYaH8KiD7i5yPw==}
     peerDependencies:
-      '@trpc/server': 11.36.3
+      '@trpc/server': 11.36.5
       typescript: '>=5.7.2'
 
-  '@trpc/server@11.36.3':
-    resolution: {integrity: sha512-o9BzA+SIImH1q8XGrRyqYBPq+LP46JChsEPqttx21v+fdFsCHhqZuEuQ/yf/GWG9GCCA88CY53ZUyQhVKcsQNQ==}
+  '@trpc/server@11.36.5':
+    resolution: {integrity: sha512-QLIbkZHFP6MWk3WqAYw3KxAvd5MkxJMyq2TlZ959UpiPM+gl5VJwnn0aYO99yIXbWYF1uep3//HCqqWZXKcdfw==}
     peerDependencies:
       '@types/aws-lambda': '*'
       '@types/express': '*'
@@ -6040,14 +6040,14 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@tanstack/query-core@5.108.4': {}
+  '@tanstack/query-core@5.108.5': {}
 
-  '@trpc/client@11.36.3(@trpc/server@11.36.3(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3))(typescript@6.0.3)':
+  '@trpc/client@11.36.5(@trpc/server@11.36.5(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3))(typescript@6.0.3)':
     dependencies:
-      '@trpc/server': 11.36.3(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)
+      '@trpc/server': 11.36.5(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@trpc/server@11.36.3(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)':
+  '@trpc/server@11.36.5(@types/ws@8.18.2)(next@16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@6.0.3)':
     dependencies:
       typescript: 6.0.3
     optionalDependencies:

@@ -8,7 +8,7 @@
 		"@astrojs/starlight": "0.43.2",
 		"@fontsource-variable/cabin": "5.3.0",
 		"@fontsource/gelasio": "5.3.0",
-		"@tanstack/query-core": "5.108.4",
+		"@tanstack/query-core": "5.108.5",
 		"astro": "7.4.14",
 		"d3-geo": "3.1.2",
 		"graphql": "17.1.0",
