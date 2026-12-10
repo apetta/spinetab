@@ -20,10 +20,17 @@ skills:
 # miniflare pins ws 8.21.0 and engine.io-client allows only ~8.21.0, both
 # below the GHSA-37g9-w4hg-h9qr fix in 8.23.0. Remove each ws override once the
 # release we use allows ws 8.23.0 or later.
+#
+# svgo 4.1.0 and css-select 6 allow only css-what ^7, below the fix in 8.1.0
+# for GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff. css-what 8
+# keeps the same API but ships as ESM only. Remove these overrides once the svgo
+# release we use allows css-what 8.1.0 or later.
 overrides:
   miniflare>undici: 7.30.1
   miniflare>ws: 8.23.1
   engine.io-client>ws: 8.23.1
+  svgo>css-what: 8.1.0
+  css-select>css-what: 8.1.0
 
 # astro2tsx pins @emnapi/core 1.11.3 but leaves @emnapi/runtime to peer
 # resolution, which picks the 2.0 beta that rolldown's WASI binding brings in.
