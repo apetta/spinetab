@@ -5,7 +5,7 @@
 		"@apollo/client": "4.3.10",
 		"@astrojs/react": "7.1.10",
 		"@astrojs/sitemap": "3.7.7",
-		"@astrojs/starlight": "0.43.2",
+		"@astrojs/starlight": "0.43.3",
 		"@fontsource-variable/cabin": "5.3.1",
 		"@fontsource/gelasio": "5.3.1",
 		"@tanstack/query-core": "5.108.7",
