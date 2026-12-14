@@ -15,7 +15,7 @@
 		"@ai-sdk/react": "4.0.200",
 		"@apollo/client": "4.3.10",
 		"@jridgewell/sourcemap-codec": "1.6.0",
-		"@playwright/test": "1.65.2",
+		"@playwright/test": "1.66.0",
 		"@repo/typescript-config": "workspace:*",
 		"@rspack/core": "2.3.7",
 		"@tanstack/query-core": "5.108.7",
