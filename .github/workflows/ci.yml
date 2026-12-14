@@ -29,6 +29,23 @@ jobs:
     outputs:
       package: ${{ steps.scope.outputs.package }}
     steps:
+      - name: Validate automated deployment target
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          expected = os.environ['EXPECTED_SHA']
+          if os.environ['GITHUB_REF'] != 'refs/heads/main' or not re.fullmatch('[0-9a-f]{40}', expected):
+              raise SystemExit('Automated deployment requires an exact main commit')
+          request = urllib.request.Request('https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/ref/heads/main', headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              current = json.load(response)['object']['sha']
+          if current != expected:
+              raise SystemExit('Main advanced; let the newer CI run deploy instead')
+          PY
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.expected_sha || github.ref }}
@@ -55,6 +72,7 @@ jobs:
   # Match the cache policy's immutable actor IDs: apetta, Dependabot and Actions.
   check:
     name: Verify workspace
+    needs: scope
     if: >-
       github.ref == 'refs/heads/main' ||
       (github.event_name == 'pull_request' &&
@@ -76,23 +94,6 @@ jobs:
       PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
       TURBO_CACHE: "local:rw,remote:rw"
     steps:
-      - name: Validate automated deployment target
-        if: github.event_name == 'workflow_dispatch' && inputs.deploy
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
-        run: |
-          python3 - <<'PY'
-          import json, os, re, urllib.request
-          expected = os.environ['EXPECTED_SHA']
-          if os.environ['GITHUB_REF'] != 'refs/heads/main' or not re.fullmatch('[0-9a-f]{40}', expected):
-              raise SystemExit('Automated deployment requires an exact main commit')
-          request = urllib.request.Request('https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/ref/heads/main', headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'})
-          with urllib.request.urlopen(request, timeout=30) as response:
-              current = json.load(response)['object']['sha']
-          if current != expected:
-              raise SystemExit('Main advanced; let the newer CI run deploy instead')
-          PY
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

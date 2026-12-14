@@ -20,12 +20,22 @@ class WorkflowTests(unittest.TestCase):
             self.assertNotIn("permission-contents: write", jobs[name])
             self.assertNotIn("permission-pull-requests: write", jobs[name])
 
-    def test_deployment_does_not_inherit_the_optional_pr_lane(self):
+    def ci_jobs(self):
         source = (Path(__file__).resolve().parents[1] / "workflows/ci.yml").read_text()
-        jobs = source.split("\njobs:\n", 1)[1]
-        sections = re.split(r"^  ([\w-]+):\n", jobs, flags=re.M)
+        sections = re.split(r"^  ([\w-]+):\n", source.split("\njobs:\n", 1)[1], flags=re.M)
+        return dict(zip(sections[1::2], sections[2::2]))
+
+    def test_deployment_target_is_checked_before_the_browser_container(self):
+        jobs = self.ci_jobs()
+        # The Playwright image does not guarantee a Python runtime.
+        self.assertNotIn("    container:", jobs["scope"])
+        self.assertLess(jobs["scope"].index("Validate automated deployment target"),
+                        jobs["scope"].index("actions/checkout@"))
+        self.assertIn("    needs: scope\n", jobs["check"])
+
+    def test_deployment_does_not_inherit_the_optional_pr_lane(self):
         dependencies = {}
-        for name, body in zip(sections[1::2], sections[2::2]):
+        for name, body in self.ci_jobs().items():
             needs = re.search(r"^    needs: (.+)$", body, flags=re.M)
             dependencies[name] = re.findall(r"[\w-]+", needs[1]) if needs else []
 
