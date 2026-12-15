@@ -10,9 +10,9 @@ libraries needed by your chosen adapters and bindings.
 
 | Engine   | Tested version |
 | -------- | -------------- |
-| Chromium | 153.0.8010.12  |
-| Firefox  | 155.0          |
-| WebKit   | 26.6           |
+| Chromium | 160.0.8195.19  |
+| Firefox  | 162.0          |
+| WebKit   | 27.2           |
 
 These are automated test engine versions, not minimum browser versions. Physical
 mobile suspension and recovery are not yet verified.
@@ -100,9 +100,11 @@ Unused peers can be absent entirely.
 
 ## Known restrictions
 
-- **WebKit SharedWorker replacement.** WebKit 26.6 re-initialises a SharedWorker
-  when its first client page closes. Spinetab detects the new runtime and reattaches
-  at once, reporting continuity `unknown/runtime-replaced`.
+- **WebKit SharedWorker replacement (historical).** WebKit 26.6 was observed to
+  re-initialise a SharedWorker when its first client page closed. Spinetab detects
+  a new runtime and reattaches at once, reporting continuity
+  `unknown/runtime-replaced`. This browser-specific behaviour has not been
+  reconfirmed on later WebKit versions.
 - **webpack and Rspack workers.** Their default output uses classic workers and
   `importScripts`. Native module output is also supported; configure CSP for the
   output format you use.
@@ -110,9 +112,10 @@ Unused peers can be absent entirely.
 - **Vue keepalive.** `<KeepAlive>` retains a cached component's subscription and
   value while it is inactive.
 - **Nuxt development restart.** Adding a previously unused adapter can require a
-  full dev-server restart. In WebKit 26.6, a reload can retain mismatched Vue
-  dependency-cache generations afterwards. Reload with the browser's HTTP cache
-  disabled if this occurs.
+  full dev-server restart. In a historical WebKit 26.6 observation, a reload
+  retained mismatched Vue dependency-cache generations afterwards. This behaviour
+  has not been verified on later WebKit versions. Reload with the browser's HTTP
+  cache disabled if this occurs.
 - **Nuxt type checking.** Nuxt 4.5.2's generated and third-party declarations have
   upstream errors with `skipLibCheck: false`. Its default is `skipLibCheck: true`.
 - **Next.js CSP.** Configure [nonces or the required script permissions](https://nextjs.org/docs/app/guides/content-security-policy) for your Next.js deployment.
