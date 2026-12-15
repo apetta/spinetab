@@ -7,4 +7,5 @@
 - Executable snippets come from `apps/website/recipes/` (repo root), not duplicate
   inline implementations. Preserve useful no-JavaScript setup instructions.
 - After changing Playwright, refresh the compatibility guide's browser engine
-  versions from the matching release notes once the browser suites pass.
+  versions from the matching release notes once the browser suites pass. Recheck
+  version-specific restrictions or clearly label them as historical observations.
