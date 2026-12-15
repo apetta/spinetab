@@ -6,3 +6,6 @@
   describing recovery, authentication or compatibility guarantees.
 - Executable snippets come from `apps/website/recipes/` (repo root), not duplicate
   inline implementations. Preserve useful no-JavaScript setup instructions.
+
+- After changing Playwright, refresh the compatibility guide's browser engine
+  versions from the matching release notes once the browser suites pass.

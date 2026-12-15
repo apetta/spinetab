@@ -10,9 +10,9 @@ libraries needed by your chosen adapters and bindings.
 
 | Engine   | Tested version |
 | -------- | -------------- |
-| Chromium | 153.0.8010.12  |
-| Firefox  | 155.0          |
-| WebKit   | 26.6           |
+| Chromium | 160.0.8195.19  |
+| Firefox  | 162.0          |
+| WebKit   | 27.2           |
 
 These are automated test engine versions, not minimum browser versions. Physical
 mobile suspension and recovery are not yet verified.
