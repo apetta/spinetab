@@ -337,8 +337,7 @@ type Outgoing =
 	  };
 type WithoutK<T> = T extends unknown ? Omit<T, "k"> : never;
 type Terminal =
-	| { kind: "complete" }
-	| { kind: "error"; error: SerialisedError };
+	{ kind: "complete" } | { kind: "error"; error: SerialisedError };
 
 const CONTINUITY_STATE: Record<ContinuityReason, ContinuityState> = {
 	"runtime-replaced": "unknown",

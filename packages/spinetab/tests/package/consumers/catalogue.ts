@@ -5,12 +5,7 @@
  */
 
 export type Bundler =
-	| "vite"
-	| "webpack"
-	| "rspack"
-	| "next"
-	| "next-webpack"
-	| "astro";
+	"vite" | "webpack" | "rspack" | "next" | "next-webpack" | "astro";
 /** Bundlers whose cells run the Next CLI (`next-webpack` adds `--webpack`). */
 export const NEXT_BUNDLERS = ["next", "next-webpack"] as const;
 export const isNextBundler = (

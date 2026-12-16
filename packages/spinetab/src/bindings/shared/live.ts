@@ -36,8 +36,7 @@ export type Disabled = null | undefined | false;
  * or the application's refresh for a delta feed, run by `reconcileOnLoss`.
  */
 export type BindingReconcile =
-	| "latest"
-	| ((context: ReconcileContext) => void | Promise<void>);
+	"latest" | ((context: ReconcileContext) => void | Promise<void>);
 
 export interface SubscriptionOptions {
 	/** Adapter-defined per-consumer options, for example `...pollEvery(30_000)`; a change updates the consumer without resubscribing. */

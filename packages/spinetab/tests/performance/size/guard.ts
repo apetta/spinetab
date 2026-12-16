@@ -67,8 +67,7 @@ export interface ModeMismatch {
 }
 
 export type ModeCheck =
-	| { ok: true }
-	| { ok: false; reason: string; mismatches: ModeMismatch[] };
+	{ ok: true } | { ok: false; reason: string; mismatches: ModeMismatch[] };
 
 /** Modes each load of a scenario must report (see the module comment). */
 export function expectedModes(
@@ -193,10 +192,7 @@ export interface MeasuredScenario {
 }
 
 export type ScenarioOutcome =
-	| MeasuredScenario
-	| { error: string }
-	| ScenarioFailure
-	| undefined;
+	MeasuredScenario | { error: string } | ScenarioFailure | undefined;
 
 export const isMeasured = (
 	outcome: ScenarioOutcome,

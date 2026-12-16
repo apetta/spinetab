@@ -5,12 +5,7 @@
  */
 
 export type Json =
-	| null
-	| boolean
-	| number
-	| string
-	| Json[]
-	| { [key: string]: Json };
+	null | boolean | number | string | Json[] | { [key: string]: Json };
 
 export type SpinetabErrorCode =
 	| "unsupported-option"
@@ -65,12 +60,7 @@ export interface SerialisedError {
 }
 
 export type ExecutionMode =
-	| "inactive"
-	| "starting"
-	| "shared"
-	| "local"
-	| "failed"
-	| "disposed";
+	"inactive" | "starting" | "shared" | "local" | "failed" | "disposed";
 
 export type ModeReason =
 	| "server"
@@ -91,11 +81,7 @@ export type ModeReason =
 	| "runtime-unstable";
 
 export type RuntimeHealth =
-	| "unknown"
-	| "checking"
-	| "healthy"
-	| "reattaching"
-	| "unreachable";
+	"unknown" | "checking" | "healthy" | "reattaching" | "unreachable";
 
 export interface ClientStatus {
 	mode: ExecutionMode;
@@ -331,8 +317,7 @@ export interface Feed<E = unknown, C = unknown, S = Selection> {
 export type Source<E = unknown> = SubscriptionRequest<E> | Feed<E>;
 
 export type Observer<E> =
-	| SubscriptionObserver<E>
-	| ((event: E, meta: EventMeta) => void);
+	SubscriptionObserver<E> | ((event: E, meta: EventMeta) => void);
 
 export interface Subscription<E = unknown> {
 	readonly id: string;
@@ -438,8 +423,7 @@ export interface SpinetabWiring {
 
 /** Shape of the module returned by `SpinetabOptions.local`. */
 export type LocalRuntimeModule =
-	| { default: () => RuntimeHandle }
-	| { runtime: () => RuntimeHandle };
+	{ default: () => RuntimeHandle } | { runtime: () => RuntimeHandle };
 
 export interface RuntimeHandle {
 	readonly id: string;

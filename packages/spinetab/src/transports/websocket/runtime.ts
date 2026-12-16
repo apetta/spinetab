@@ -41,9 +41,7 @@ export type {
 };
 
 export type WebSocketFrame =
-	| string
-	| ArrayBuffer
-	| ArrayBufferView<ArrayBuffer>;
+	string | ArrayBuffer | ArrayBufferView<ArrayBuffer>;
 
 export type WebSocketDecoded<E = unknown, R = unknown> =
 	| { kind: "event"; topics: string[]; event: E }

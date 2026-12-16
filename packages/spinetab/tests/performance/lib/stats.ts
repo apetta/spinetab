@@ -128,11 +128,7 @@ export function slope(xs: readonly number[], ys: readonly number[]): number {
 
 export type Comparator = "<=" | ">=" | "==" | "report";
 export type RowStatus =
-	| "pass"
-	| "fail"
-	| "noisy"
-	| "not-measured"
-	| "informational";
+	"pass" | "fail" | "noisy" | "not-measured" | "informational";
 /**
  * How per-run values become the gate value: `median` of per-run values
  * (timing and heap), `all` (every run must satisfy; structural facts),

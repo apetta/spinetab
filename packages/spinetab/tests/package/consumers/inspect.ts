@@ -842,8 +842,7 @@ export function listChunks(outDir: string): string[] {
  * an inline map. Unreadable maps carry `error` instead of `json`.
  */
 export type ChunkMap =
-	| { base: string; json: unknown }
-	| { base: string; error: string };
+	{ base: string; json: unknown } | { base: string; error: string };
 
 export function readChunkMap(chunkPath: string): ChunkMap | undefined {
 	const text = readFileSync(chunkPath, "utf8");
