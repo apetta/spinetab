@@ -56,8 +56,7 @@ export interface PeerProvenance {
 }
 
 export type ProvenanceResult =
-	| { ok: true; provenance: PeerProvenance }
-	| { ok: false; reason: string };
+	{ ok: true; provenance: PeerProvenance } | { ok: false; reason: string };
 
 export interface ProvenanceResolver {
 	/** Resolve one emitted source (as the chunk's map names it) with its body. */

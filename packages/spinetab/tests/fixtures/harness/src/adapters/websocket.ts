@@ -21,12 +21,7 @@
  */
 type Frame = string | ArrayBuffer;
 type JsonValue =
-	| null
-	| boolean
-	| number
-	| string
-	| JsonValue[]
-	| { [key: string]: JsonValue };
+	null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 type Decoded =
 	| { kind: "event"; topics: string[]; event: unknown }

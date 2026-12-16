@@ -95,10 +95,7 @@ export type PageMessage = Envelope &
 	);
 
 export type DetachCode =
-	| "lease-expired"
-	| "attachment-expired"
-	| "scope-changed"
-	| "runtime-disposed";
+	"lease-expired" | "attachment-expired" | "scope-changed" | "runtime-disposed";
 
 export interface AdapterInfo {
 	kind: string;

@@ -40,9 +40,7 @@ export interface HttpStreamSession {
 }
 
 export type AcceptResult =
-	| "ok"
-	| "complete"
-	| { code: SerialisedError["code"]; message: string };
+	"ok" | "complete" | { code: SerialisedError["code"]; message: string };
 
 export interface HttpStreamConfig {
 	ctx: ConnectionContext;

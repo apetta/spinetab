@@ -10,11 +10,7 @@
  */
 
 export type ScenarioKind =
-	| "baseline"
-	| "core"
-	| "transport"
-	| "helper"
-	| "plugin";
+	"baseline" | "core" | "transport" | "helper" | "plugin";
 
 export interface SizeScenario {
 	id: string;

@@ -346,13 +346,7 @@ function mdxRegions(code: string): CodeRegion[] {
 // ── Lexer ────────────────────────────────────────────────────────────────
 
 export type TokenKind =
-	| "name"
-	| "str"
-	| "tpl"
-	| "num"
-	| "punct"
-	| "regex"
-	| "jsx";
+	"name" | "str" | "tpl" | "num" | "punct" | "regex" | "jsx";
 
 export interface Token {
 	t: TokenKind;

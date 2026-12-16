@@ -289,8 +289,7 @@ describe("bounded pending bytes", () => {
 // metadata.
 describe("chunk-independent bound on lines and retained metadata", () => {
 	type Outcome =
-		| { events: ServerSentEvent[]; lastEventId: string }
-		| { error: string };
+		{ events: ServerSentEvent[]; lastEventId: string } | { error: string };
 
 	function parseAtWidth(
 		bytes: Uint8Array,

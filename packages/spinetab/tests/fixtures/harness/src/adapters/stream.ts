@@ -13,12 +13,7 @@
  * `{"type":"heartbeat"}` lines classified as heartbeats) and `lines`.
  */
 type JsonValue =
-	| null
-	| boolean
-	| number
-	| string
-	| JsonValue[]
-	| { [key: string]: JsonValue };
+	null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
 
 export interface StreamRuntimeModule<A, P> {
 	streamAdapter(options: { parsers: Record<string, P> }): A;

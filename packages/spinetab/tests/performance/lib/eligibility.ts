@@ -39,8 +39,7 @@ export interface LoadGate {
 }
 
 export type Eligibility =
-	| { eligible: true; gate: LoadGate }
-	| { eligible: false; reason: string };
+	{ eligible: true; gate: LoadGate } | { eligible: false; reason: string };
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
