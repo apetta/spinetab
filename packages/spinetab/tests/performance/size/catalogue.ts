@@ -251,11 +251,11 @@ export const PLUGIN_BUNDLERS_NOT_MEASURED: Readonly<Record<string, string>> = {
  * would otherwise install during `next build` is listed here.
  */
 export const TOOLCHAIN = {
-	vite: "8.4.2",
+	vite: "8.4.3",
 	next: "16.3.6",
 	typescript: "6.0.3",
 	"@types/node": "24.19.5",
-	"@types/react": "19.3.3",
+	"@types/react": "19.3.4",
 	"@types/react-dom": "19.3.0",
 } as const;
 

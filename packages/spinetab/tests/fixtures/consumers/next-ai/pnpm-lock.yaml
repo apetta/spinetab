@@ -34,11 +34,11 @@ importers:
         specifier: 24.19.5
         version: 24.19.5
       '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
+        specifier: 19.3.4
+        version: 19.3.4
       '@types/react-dom':
         specifier: 19.3.0
-        version: 19.3.0(@types/react@19.3.3)
+        version: 19.3.0(@types/react@19.3.4)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -287,8 +287,8 @@ packages:
     peerDependencies:
       '@types/react': ^19.3.0
 
-  '@types/react@19.3.3':
-    resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+  '@types/react@19.3.4':
+    resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
 
   '@vercel/oidc@3.2.0':
     resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
@@ -419,7 +419,7 @@ packages:
     engines: {node: '>=0.10.0'}
 
   spinetab@file:../pack/spinetab.tgz:
-    resolution: {integrity: sha512-Z+F8HUA1ka4ajSkndtfoxI9otOPa6XTFQfju87vMscqA1mbrd5tnYnbNp1vJS22czMisVFVSpgfNczhE8TyKRg==, tarball: file:../pack/spinetab.tgz}
+    resolution: {integrity: sha512-uktbwiZp9zY4JD123TM0k07vsTbaYxoD2YUSMv2PeFnc8JIqgonKxdnT2KcqPwW40XxlNUu5VQxGcndY8fJlpA==, tarball: file:../pack/spinetab.tgz}
     version: 0.2.1
     peerDependencies:
       '@apollo/client': ^4.3.1
@@ -709,11 +709,11 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
-  '@types/react-dom@19.3.0(@types/react@19.3.3)':
+  '@types/react-dom@19.3.0(@types/react@19.3.4)':
     dependencies:
-      '@types/react': 19.3.3
+      '@types/react': 19.3.4
 
-  '@types/react@19.3.3':
+  '@types/react@19.3.4':
     dependencies:
       csstype: 3.2.3
 

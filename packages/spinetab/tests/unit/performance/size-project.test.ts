@@ -224,7 +224,7 @@ describe("seeded Next project pins the consumer templates' toolchain", () => {
 			next: "16.3.6",
 			typescript: "6.0.3",
 			"@types/node": "24.19.5",
-			"@types/react": "19.3.3",
+			"@types/react": "19.3.4",
 			"@types/react-dom": "19.3.0",
 		});
 	});
@@ -240,7 +240,7 @@ describe("seeded Next project pins the consumer templates' toolchain", () => {
 			next: "16.3.6",
 			typescript: "6.0.3",
 			"@types/node": "24.19.5",
-			"@types/react": "19.3.3",
+			"@types/react": "19.3.4",
 			"@types/react-dom": "19.3.0",
 		});
 	});
