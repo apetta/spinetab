@@ -17,6 +17,9 @@ updates:
       # Solid 2 needs a binding redesign and integration support; recheck in #180.
       - dependency-name: solid-js
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 needs compiler API and Astro checker support; recheck in #52.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "chore(deps)"
   - package-ecosystem: github-actions
