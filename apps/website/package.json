@@ -8,8 +8,8 @@
 		"@astrojs/starlight": "0.43.3",
 		"@fontsource-variable/cabin": "5.3.1",
 		"@fontsource/gelasio": "5.3.1",
-		"@tanstack/query-core": "5.108.7",
-		"astro": "7.5.1",
+		"@tanstack/query-core": "5.108.8",
+		"astro": "7.5.2",
 		"d3-geo": "3.1.2",
 		"graphql": "17.1.0",
 		"graphql-ws": "6.5.0",
@@ -20,7 +20,7 @@
 	},
 	"devDependencies": {
 		"@astrojs/check": "0.9.12",
-		"@playwright/test": "1.66.0",
+		"@playwright/test": "1.66.1",
 		"@repo/typescript-config": "workspace:*",
 		"@types/d3-geo": "3.1.1",
 		"@types/jsdom": "27.0.0",
@@ -36,8 +36,8 @@
 		"turndown": "7.2.5",
 		"typescript": "6.0.3",
 		"unified": "11.0.5",
-		"wrangler": "4.173.1",
-		"ws": "8.23.2"
+		"wrangler": "4.176.0",
+		"ws": "8.23.3"
 	},
 	"private": true,
 	"scripts": {
