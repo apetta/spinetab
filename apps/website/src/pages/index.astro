@@ -14,7 +14,7 @@ import Spark from "../components/Spark.astro";
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 		<meta
 			name="description"
-			content="Share live subscriptions across browser tabs with Spinetab, a client-side TypeScript library for WebSocket, SSE, fetch streams and polling."
+			content="Share HTTP requests, polling and live subscriptions across browser tabs. Refresh matching views after a save with Spinetab, a client-side TypeScript library."
 		>
 		<title>Spinetab</title>
 	</head>
@@ -35,11 +35,11 @@ import Spark from "../components/Spark.astro";
 					<div class="hero-copy">
 						<h1 id="hero-title">One connection,<br>every tab.</h1>
 						<p class="intro">
-							Share live subscriptions to your server across tabs with{" "}
+							Share HTTP requests and live subscriptions across tabs with{" "}
 							<a
 								href="https://developer.mozilla.org/en-US/docs/Web/API/SharedWorker"
 								>SharedWorker</a
-							>. Reconnect automatically after interruptions.
+							>. Save in one tab and refresh the others.
 						</p>
 						<p class="package-note">
 							A client-side TypeScript library. Works with your existing
@@ -321,6 +321,18 @@ import Spark from "../components/Spark.astro";
 							</ul>
 						</article>
 					</div>
+					<div class="shared-reads">
+						<div>
+							<h3>Already using HTTP?</h3>
+							<p>
+								After a save, one request can refresh every tab showing the same
+								data. Each tab keeps its own cache.
+							</p>
+						</div>
+						<a class="edits-link" href="/docs/examples/shared-edits/"
+							>Try a save in two tabs <Arrow direction="right" /></a
+						>
+					</div>
 				</section>
 				<section class="package-section" aria-labelledby="package-title">
 					<div class="package-heading">
@@ -341,8 +353,8 @@ import Spark from "../components/Spark.astro";
 					<div class="package-core">
 						<h3>Core</h3>
 						<p>
-							Connection sharing, subscription lifetimes and recovery. Your app
-							keeps control of its data and cache.
+							Shared connections, invalidation and snapshots for new tabs. Your
+							app keeps control of its data and cache.
 						</p>
 						<div class="import-list">
 							<a href="/docs/getting-started/"><code>spinetab</code></a
@@ -371,7 +383,7 @@ import Spark from "../components/Spark.astro";
 								</li>
 								<li>
 									<a href="/docs/transports/polling/"
-										><span>HTTP polling</span><code>/polling</code></a
+										><span>HTTP reads and polling</span><code>/polling</code></a
 									>
 								</li>
 							</ul>
@@ -400,7 +412,7 @@ import Spark from "../components/Spark.astro";
 						</article>
 						<article class="package-group">
 							<h3>Library integrations</h3>
-							<p>Use shared subscriptions with your data libraries.</p>
+							<p>Share reads and subscriptions with your data libraries.</p>
 							<ul>
 								<li>
 									<a href="/docs/integrations/apollo/"

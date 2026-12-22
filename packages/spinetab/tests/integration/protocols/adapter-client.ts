@@ -295,6 +295,9 @@ export function createAdapterClient(options: {
 				},
 			};
 		},
+		async invalidate() {
+			throw new Error("This test client has no shared runtime.");
+		},
 		async command<R>(request: CommandRequest<R>): Promise<CommandOutcome<R>> {
 			const adapter = adapters.find((item) => item.kind === request.adapter);
 			if (!adapter)

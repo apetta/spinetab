@@ -93,8 +93,8 @@ hide a fetch error. The integration guides show how to confirm a refresh for
 each library. An asynchronous refresh returns `Promise<void>`; use a block body
 and await the work rather than returning fetched data.
 
-It keeps no cross-tab state: each tab on a shared connection refreshes its own
-data. `"latest"` uses `reconcileLatest` instead: on a loss it restarts delivery,
+Each tab applies its own refresh. Use [a shared recovery read](/docs/transports/polling/#share-a-recovery-read)
+to coalesce concurrent requests. With `"latest"`, `reconcileLatest` restarts delivery on loss,
 and the next delivered event marks the subscription reconciled. Never use it on a
 feed of changes; it would present dropped changes as complete.
 
@@ -194,6 +194,63 @@ subscriptions in the same tab, continue. Delivery restarts from the next event
 after `markReconciled()`, with or without `pending`.
 [Defaults and diagnostics](/docs/concepts/defaults/) lists the bounds.
 
+## Snapshots for late subscribers
+
+If each event contains a complete value, import `withSnapshot` from `spinetab`
+and subscribe to `withSnapshot(source)`. A new subscriber receives the latest
+value as soon as it joins, then live updates. This option controls what a new
+subscriber sees. The `"latest"` reconciliation policy controls what happens
+after a loss.
+
+For incremental events, register a synchronous reducer in
+[your worker](/docs/your-worker/). For example, a counter stream can send a
+total followed by changes. It must provide a fresh total after a gap.
+
+```ts
+import { sseAdapter } from "spinetab/sse/runtime";
+import { defineWorker } from "spinetab/worker";
+
+type Update = { total: number } | { delta: number };
+
+export default defineWorker(() => [sseAdapter()], {
+  reducers: {
+    counter: {
+      initial: () => 0,
+      reduce: (n: number, event: Update) =>
+        "total" in event ? event.total : n + event.delta,
+      restore: (event: Update) => ("total" in event ? event.total : undefined),
+    },
+  },
+});
+```
+
+The page selects the reducer by name and receives the complete state on every update.
+
+```ts
+import { withSnapshot } from "spinetab";
+import { sse } from "spinetab/sse";
+
+const count = withSnapshot<number>(sse("/api/counter"), "counter");
+const subscription = spinetab.subscribe(count, (n) => console.log(n));
+```
+
+- The runtime folds each event once per shared subscription. Keep state
+  cloneable and within `maxMessageBytes`. The last unsubscribe releases it
+  immediately. Use the same reducer name in every tab. `latest` is reserved.
+  SSE and fetch streams open a separate connection per snapshot selection
+  so a reducer never starts halfway through a raw stream. GraphQL SSE in
+  distinct mode also isolates heartbeat monitoring per snapshot selection.
+- WebSocket and Socket.IO can join an existing session. Their reducers require
+  `restore` and wait for a complete event before applying the first delta.
+  Use `latest` when each event already contains the full value.
+- A confirmed resume can retain state. A gap, uncertain reconnect or worker
+  replacement discards it. Return `undefined` from `restore` to skip deltas
+  until a complete event arrives. Without `restore`, the next event after loss
+  fails with `continuity-lost`. Account for duplicates on replaying transports.
+- Snapshots require repeatable live feeds that allow late joins. Polling,
+  consumer-specific deliveries and AI generation starts are excluded.
+  The application still owns persistent data and cache updates.
+
 ## What recovery restarts
 
 - **Repeatable subscriptions** are restarted after a reconnect and re-registered
@@ -205,7 +262,7 @@ after `markReconciled()`, with or without `pending`.
 - **Commands are never replayed.** A command that never reached the wire settles
   `not-sent` and is safe to retry. One that may have reached the server settles
   `unknown`; do not retry it blindly.
-- **Late subscribers** receive future events only. There is no last-value cache.
+- **Late subscribers** receive future events only by default. Opt into a snapshot when they need the current value.
 
 Spinetab cannot run while the operating system suspends the browser. Recovery
 starts once execution resumes: the page heartbeat notices the scheduling gap and

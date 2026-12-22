@@ -50,9 +50,10 @@ data. Use the integration's documented success conditions. Check cancellation
 before writing a refresh result; cancellation alone cannot undo a stale cache
 write or order a snapshot against newer live events.
 
-Late subscribers receive future events, not retained history. Load any initial
-snapshot or history through the application's existing data path. Do not infer
-replay from a connection reopening or from a cursor merely being forwarded.
+Late subscribers receive future events by default. Opt into
+[worker snapshots](https://spinetab.com/docs/concepts/continuity.md#snapshots-for-late-subscribers)
+for the latest complete value or a named reducer's state while the feed is active.
+Load durable history from the application. A reconnect or cursor alone does not prove replay.
 
 ## Protocol-specific decisions
 

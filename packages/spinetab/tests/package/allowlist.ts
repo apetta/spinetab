@@ -152,7 +152,12 @@ export const ENTRY_RULES: Readonly<Record<string, EntryRule>> = {
 	// Apollo accepts either GraphQL endpoint as input; it wraps the shared
 	// page-side GraphQL types, never a GraphQL adapter entry.
 	"./apollo": {
-		areas: ["integrations/apollo", "protocols/graphql"],
+		areas: [
+			"integrations/apollo",
+			"protocols/graphql",
+			"transports/polling",
+			"transports/shared",
+		],
 		jsPeers: ["@apollo/client", "rxjs"],
 		typePeers: ["@apollo/client", "rxjs", "graphql"],
 		realm: "page",
@@ -254,7 +259,7 @@ export const BUNDLER_PACKAGES: readonly string[] = [
  * the keep stub and its target are runtime code, the wiring modules page code.
  */
 export const ENGINE_SOURCES: readonly RegExp[] = [
-	/^src\/core\/(runtime|broker|host|adapter)\.ts$/,
+	/^src\/core\/(runtime|broker|host|adapter|snapshots)\.ts$/,
 	/^src\/runtime\//,
 	/^src\/worker\//,
 	/^src\/auto\/worker\.ts$/,

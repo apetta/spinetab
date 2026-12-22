@@ -30,6 +30,7 @@ export interface WireSubscriptionRequest {
 	repeatable?: boolean;
 	share?: "always" | "before-start";
 	stateful?: boolean;
+	snapshot?: string;
 }
 
 export interface WireCommandRequest {
@@ -112,6 +113,8 @@ export type RuntimeMessage = Envelope &
 				lease: number;
 				/** This runtime honours `subscribe.replay`; older ones omit it. */
 				replay?: true;
+				snapshots?: true;
+				invalidations?: true;
 		  }
 		| {
 				t: "reject";

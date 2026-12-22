@@ -171,10 +171,15 @@ test("recipe sections lock integration and offer only compatible apps", async ({
 		await picker
 			.getByLabel("Framework", { exact: true })
 			.selectOption("nextjs");
-		if (consumer === "apollo")
-			await picker
-				.getByRole("radio", { name: "GraphQL over SSE", exact: true })
-				.check();
+		if (consumer === "apollo") {
+			await picker.getByLabel("Connection").selectOption("graphql-sse");
+			await expect(page).toHaveURL(/nextjs\/apollo\/graphql-sse\/$/);
+			await picker.getByLabel("Connection").selectOption("graphql-http");
+			await expect(page).toHaveURL(/nextjs\/apollo\/graphql-http\/$/);
+			await expect(page.locator("[data-recipe-content]")).toContainText(
+				"bindApolloQuery",
+			);
+		}
 		if (consumer === "trpc")
 			await picker
 				.getByRole("radio", { name: "tRPC over SSE", exact: true })

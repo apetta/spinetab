@@ -18,15 +18,16 @@ You can supply your own worker file while keeping the plugin and client setup.
 The generated worker constructs every adapter without options. Anything that takes
 a function, or a runtime setting, belongs in your own worker file:
 
-| Need                                       | In your worker file                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------- |
-| WebSocket topic protocols                  | `websocketAdapter({ protocols })`                                     |
-| Custom SSE decoders                        | `sseAdapter({ decoders })`                                            |
-| Custom stream parsers                      | `streamAdapter({ parsers })`                                          |
-| Socket.IO event routes                     | `socketIoAdapter({ routes })`                                         |
-| A tRPC data transformer, such as superjson | `trpcWsAdapter({ transformer })` or `trpcSseAdapter({ transformer })` |
-| Runtime limits                             | `defineWorker(adapters, { limits })`                                  |
-| Diagnostics                                | `defineWorker(adapters, { diagnostics })`                             |
+| Need                                                                           | In your worker file                                                   |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| WebSocket topic protocols                                                      | `websocketAdapter({ protocols })`                                     |
+| Custom SSE decoders                                                            | `sseAdapter({ decoders })`                                            |
+| Custom stream parsers                                                          | `streamAdapter({ parsers })`                                          |
+| Socket.IO event routes                                                         | `socketIoAdapter({ routes })`                                         |
+| A tRPC data transformer, such as superjson                                     | `trpcWsAdapter({ transformer })` or `trpcSseAdapter({ transformer })` |
+| [Snapshot reducers](/docs/concepts/continuity/#snapshots-for-late-subscribers) | `defineWorker(adapters, { reducers })`                                |
+| Runtime limits                                                                 | `defineWorker(adapters, { limits })`                                  |
+| Diagnostics                                                                    | `defineWorker(adapters, { diagnostics })`                             |
 
 A tRPC link also needs `transformer: true` on the page; see
 [tRPC](/docs/integrations/trpc/). Each source page describes its worker customisation options.

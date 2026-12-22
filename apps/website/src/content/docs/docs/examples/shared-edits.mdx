@@ -1,0 +1,37 @@
+---
+title: Shared edits
+description: Save a project status in one tab and see another tab refresh after a Spinetab notification.
+---
+
+import SharedEdits from "../../../../components/examples/SharedEdits.astro";
+
+<a
+  href="/docs/examples/shared-edits/"
+  data-keep-html=""
+  target="_blank"
+  rel="noopener"
+>
+  Open a second tab
+</a>
+
+Choose a project status in either tab and press **Save**.
+Compare the **Saved status** in both. Each tab keeps its own selection under **New status**.
+
+<SharedEdits />
+
+## What changed?
+
+This example saves the status in this browser's local storage. Spinetab sends a
+notification to tabs watching the same key, including the one that saved.
+Each tab reads the value again. A hidden tab catches up when you return to it.
+
+The example requires a SharedWorker and site storage. No data goes to a server.
+
+## Use your own API
+
+With a server, call `spinetab.invalidate(key)` after the write succeeds.
+Use [a shared HTTP read](/docs/transports/polling/#refresh-after-a-write) to
+fetch the updated value once for matching views, or
+[bind an Apollo query](/docs/integrations/apollo/#share-a-query) to update
+each tab's cache. In per-tab fallback, each client refreshes independently
+and notifications stay local.

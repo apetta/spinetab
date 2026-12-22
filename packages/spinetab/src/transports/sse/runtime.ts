@@ -141,6 +141,7 @@ export function sseAdapter(
 	return {
 		kind: "sse",
 		version: 1,
+		snapshotMode: (spec) => (isSseRepeatable(spec) ? "isolated" : false),
 		validateConnection(spec: unknown): asserts spec is SseConnectionSpec {
 			validateSseConnection(spec, { requireAbsolute: true });
 			const decoder = spec.decoder ?? DEFAULT_SSE_DECODER;
@@ -346,7 +347,10 @@ class SseConnection implements AdapterConnection<SseSubscriptionSpec, unknown> {
 
 	/** The live stream ended: every current subscription is owed an outcome. */
 	markLost(): void {
-		for (const sub of this.subs) this.lost.add(sub);
+		for (const sub of this.subs) {
+			sub.sink.suspendSnapshot?.();
+			this.lost.add(sub);
+		}
 	}
 
 	/**

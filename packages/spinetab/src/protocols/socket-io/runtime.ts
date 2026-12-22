@@ -198,6 +198,7 @@ export function socketIoAdapter(
 	return {
 		kind: "socket-io",
 		version: 1,
+		snapshotMode: () => "midstream" as const,
 		validateConnection(spec: unknown): asserts spec is SocketIoConnection {
 			validateSocketIoConnection(spec, { absolute: true });
 		},
@@ -685,6 +686,7 @@ class SocketIoConnectionHandle
 			// Explicit restart: a new namespace session (continuity unknown),
 			// never a recovered one.
 			this.#nextReason = "rotated";
+			this.#eachRecord((record) => record.sink.suspendSnapshot?.());
 			this.#declineRecovery();
 			this.#socket.disconnect();
 			this.#socket.connect();
@@ -1045,6 +1047,7 @@ class SocketIoConnectionHandle
 		/** The grant the rejected handshake carried; only a 401 passes it. */
 		grant?: Credentials,
 	): void {
+		this.#eachRecord((record) => record.sink.suspendSnapshot?.());
 		this.#blocked = kind;
 		this.#permanent = detail.reason === "credentials-audience";
 		this.#attached = undefined;

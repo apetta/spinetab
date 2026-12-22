@@ -3,6 +3,7 @@ import {
 	type ConsumerOptions,
 	createSpinetab,
 	type EventMeta,
+	invalidations,
 	reconcileOnLoss,
 	type StatusPhase,
 	type Subscription,
@@ -12,6 +13,8 @@ import {
 	type PollingConsumerOptions,
 	pollEvery,
 	polling,
+	readOnce,
+	sharedRead,
 } from "spinetab/polling";
 import type { PolledValue, value } from "./shared-config.js";
 
@@ -19,6 +22,15 @@ import type { PolledValue, value } from "./shared-config.js";
 declare const request: typeof value;
 
 const client = createSpinetab({ sharing: "prefer" });
+const key = ["items", 1] as const;
+const feed = sharedRead<PolledValue>("/items", { key });
+expectTypeOf(readOnce(client, feed)).toEqualTypeOf<Promise<PolledValue>>();
+expectTypeOf(client.invalidate(key)).toEqualTypeOf<Promise<void>>();
+expectTypeOf(client.subscribe(invalidations(key), () => {})).toEqualTypeOf<
+	Subscription<null>
+>();
+// @ts-expect-error Resource keys contain primitives only.
+client.invalidate(["items", { id: 1 }]);
 const subscription = client.subscribe(
 	request,
 	{

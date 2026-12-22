@@ -17,9 +17,10 @@ export interface ParserContext {
 	/**
 	 * Report a malformed frame without its payload. Under the `error` policy
 	 * this throws and fails the response; under `skip` it records a gap and
-	 * returns so the parser can continue.
+	 * returns so the parser can continue. Supply the number of frames already
+	 * produced in this step to position the gap before later frames.
 	 */
-	malformed(reason: string): void;
+	malformed(reason: string, framesBefore?: number): void;
 }
 
 /**
@@ -86,15 +87,19 @@ export function ndjsonParser(options: NdjsonParserOptions = {}): Parser<Json> {
 		const instance = createLines<Json>(
 			context,
 			{ maxLineBytes: options.maxLineBytes },
-			(line, lineNumber) => {
+			(line, lineNumber, framesBefore) => {
 				if (line.trim() === "") {
-					if (!skipEmpty) context.malformed(`Line ${lineNumber} is blank.`);
+					if (!skipEmpty)
+						context.malformed(`Line ${lineNumber} is blank.`, framesBefore);
 					return [];
 				}
 				try {
 					return [JSON.parse(line) as Json];
 				} catch {
-					context.malformed(`Line ${lineNumber} is not valid JSON.`);
+					context.malformed(
+						`Line ${lineNumber} is not valid JSON.`,
+						framesBefore,
+					);
 					return [];
 				}
 			},
@@ -110,7 +115,7 @@ export function ndjsonParser(options: NdjsonParserOptions = {}): Parser<Json> {
 function createLines<E>(
 	context: ParserContext,
 	options: LineFramerOptions,
-	emit: (line: string, lineNumber: number) => E[],
+	emit: (line: string, lineNumber: number, framesBefore: number) => E[],
 ): ParserInstance<E> {
 	const limit = Math.min(
 		options.maxLineBytes ?? Number.POSITIVE_INFINITY,
@@ -133,7 +138,7 @@ function createLines<E>(
 		lineNumber += 1;
 		const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
 		if (skipEmpty && line === "") return;
-		for (const frame of emit(line, lineNumber)) out.push(frame);
+		for (const frame of emit(line, lineNumber, out.length)) out.push(frame);
 	};
 
 	const feed = (text: string): E[] => {

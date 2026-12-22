@@ -25,6 +25,8 @@ export {
 	reconcileLatest,
 	reconcileOnLoss,
 } from "./core/reconcile.ts";
+export { invalidations } from "./core/resource.ts";
+export { withSnapshot } from "./core/source.ts";
 export { INACTIVE_STATUS, SERVER_STATUS } from "./core/status.ts";
 export {
 	type StatusPhase,
@@ -55,6 +57,7 @@ export type {
 	LocalRuntimeModule,
 	ModeReason,
 	Observer,
+	ResourceKey,
 	ResumeState,
 	RuntimeHandle,
 	RuntimeHealth,

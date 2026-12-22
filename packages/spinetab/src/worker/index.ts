@@ -22,6 +22,7 @@ export type { RuntimeSource, ServeOptions };
 
 export interface DefineWorkerOptions {
 	limits?: Partial<RuntimeLimits>;
+	reducers?: RuntimeOptions["reducers"];
 	diagnostics?: RuntimeOptions["diagnostics"];
 	/**
 	 * Exact `https:` origins, besides the worker's own, that may receive
@@ -60,6 +61,7 @@ export function defineWorker(
 	const factory = (): RuntimeHandle =>
 		createRuntime({
 			adapters: adapters(),
+			...(options.reducers === undefined ? {} : { reducers: options.reducers }),
 			...(limits === undefined ? {} : { limits }),
 			...(diagnostics === undefined ? {} : { diagnostics }),
 			...(credentialOrigins === undefined ? {} : { credentialOrigins }),

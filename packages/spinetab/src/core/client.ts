@@ -36,6 +36,7 @@ import {
 	type LocalRuntime,
 	runtimeFromModule,
 } from "./local.ts";
+import { INVALIDATIONS, resourceId } from "./resource.ts";
 import { toObserver, toRequest } from "./source.ts";
 import {
 	INACTIVE_STATUS,
@@ -230,6 +231,7 @@ interface Entry {
 	adapters?: Set<string>;
 	/** The runtime's `welcome` advertised the subscribe replay marker. */
 	replay?: boolean;
+	snapshots?: boolean;
 	handshakeTimer?: unknown;
 	armedAt: number;
 	rearmed: boolean;
@@ -945,11 +947,16 @@ export function createClientWithEnv(
 		if (entry.welcomed) return;
 		clock.clearTimeout(entry.handshakeTimer);
 		entry.welcomed = true;
+		const visible = env.visible();
+		if (entry.hello?.t === "hello" && entry.hello.visible !== visible)
+			entry.att.tryPost({ t: "visibility", visible });
 		entry.runtime = message.runtime;
 		entry.limits = message.limits;
 		entry.adapters = new Set(message.adapters.map((item) => item.kind));
 		// Anything but `true` is "not advertised": the fail-closed branch.
 		entry.replay = message.replay === true;
+		entry.snapshots = message.snapshots === true;
+		if (message.invalidations === true) entry.adapters.add(INVALIDATIONS);
 		lastRuntimeId = message.runtime;
 		reattachAttempt = 0;
 		const mode = entry.kind === "local" ? "local" : "shared";
@@ -993,6 +1000,16 @@ export function createClientWithEnv(
 				new SpinetabError(
 					"interrupted",
 					"The runtime was replaced and this subscription cannot be restarted automatically; its outcome is unknown.",
+				),
+			);
+			return;
+		}
+		if (reg.wire.snapshot !== undefined && !entry.snapshots) {
+			end(
+				reg,
+				new SpinetabError(
+					"incompatible-version",
+					"This runtime does not support snapshots.",
 				),
 			);
 			return;
@@ -1589,6 +1606,7 @@ export function createClientWithEnv(
 				: { repeatable: request.repeatable }),
 			...(request.share === undefined ? {} : { share: request.share }),
 			...(request.stateful === undefined ? {} : { stateful: request.stateful }),
+			...(request.snapshot === undefined ? {} : { snapshot: request.snapshot }),
 		};
 	}
 
@@ -2027,6 +2045,16 @@ export function createClientWithEnv(
 		start,
 		subscribe,
 		command,
+		async invalidate(key) {
+			resourceId(key);
+			const outcome = await command({
+				adapter: INVALIDATIONS,
+				connection: {},
+				payload: [...key],
+				scope,
+			});
+			if ("error" in outcome) throw deserialiseError(outcome.error);
+		},
 		setCredentialRevision,
 		setScope,
 		checkHealth,
@@ -2141,6 +2169,7 @@ const SUBSCRIBE_REQUEST_KEYS = [
 	"repeatable",
 	"share",
 	"stateful",
+	"snapshot",
 ] as const;
 const COMMAND_REQUEST_KEYS = ["adapter", "connection", "scope", "payload"];
 
@@ -2172,6 +2201,12 @@ function validateRequest(
 		if (request[key] !== undefined && typeof request[key] !== "boolean") {
 			throw unsupported(`request.${key}`, "must be a boolean.");
 		}
+	}
+	if (
+		request.snapshot !== undefined &&
+		(typeof request.snapshot !== "string" || !request.snapshot)
+	) {
+		throw unsupported("request.snapshot", "must be a non-empty name.");
 	}
 	if (request.share !== undefined) {
 		assertOneOf(request.share, ["always", "before-start"], "request.share");

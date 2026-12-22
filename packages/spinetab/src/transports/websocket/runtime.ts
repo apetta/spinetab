@@ -139,6 +139,7 @@ export function websocketAdapter(
 	return {
 		kind: "websocket",
 		version: 1,
+		snapshotMode: () => "midstream" as const,
 		validateConnection(spec: unknown): asserts spec is WebSocketConnectionSpec {
 			validateWebSocketConnection(spec, { requireAbsolute: true });
 			if (
@@ -903,7 +904,10 @@ class WebSocketConnection
 		}
 		if (wasOpen) {
 			this.pendingRestart ??= "reconnected";
-			for (const sub of this.allSubs()) this.lost.add(sub);
+			for (const sub of this.allSubs()) {
+				sub.sink.suspendSnapshot?.();
+				this.lost.add(sub);
+			}
 		}
 		// No resume hook: continuity is unknown from the moment a loss is
 		// detected, reported once before any status says so. A

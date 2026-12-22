@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdapterConnection } from "../../../src/core/adapter.ts";
+import { createRuntime } from "../../../src/core/runtime.ts";
 import type { Credentials } from "../../../src/core/types.ts";
 import { graphqlSseAdapter } from "../../../src/protocols/graphql-sse/runtime.ts";
 import {
 	createRecordingSink,
 	createTestContext,
 } from "../../integration/protocols/helpers.ts";
+import { flush as drain } from "../core/helpers/clock.ts";
+import { RawPage } from "../core/helpers/page.ts";
 
 const connections: AdapterConnection[] = [];
 const heartbeat = 1_000;
@@ -326,5 +329,102 @@ describe("single-mode rejection response lifetime", () => {
 			await vi.advanceTimersByTimeAsync(100);
 			expect(posts).toBe(end === "rotate" ? 2 : 1);
 		});
+	}
+});
+
+it("keeps delivering an identical snapshot when only the raw distinct stream stalls", async () => {
+	const streams: ReadableStreamDefaultController<Uint8Array>[] = [];
+	const adapter = graphqlSseAdapter({
+		fetchFn: async () =>
+			new Response(
+				new ReadableStream<Uint8Array>({
+					start(controller) {
+						streams.push(controller);
+						controller.enqueue(new TextEncoder().encode(": open\n\n"));
+					},
+				}),
+				{ headers: { "content-type": "text/event-stream" } },
+			),
+		retry: async () => {},
+	});
+	const runtime = createRuntime({ adapters: [adapter] });
+	const page = new RawPage(runtime);
+	try {
+		page.hello({ anonymous: true });
+		const request = {
+			adapter: "graphql-sse",
+			connection: {
+				url: "https://api.test/ticks",
+				anonymous: true,
+				heartbeatMs: heartbeat,
+			},
+			subscription: { query: "subscription { n }" },
+		};
+		page.subscribe("raw", request);
+		await drain();
+		page.subscribe("fold", { ...request, snapshot: "latest" });
+		await drain();
+		expect(streams).toHaveLength(2);
+		const send = async (n: number) => {
+			streams[1]?.enqueue(
+				new TextEncoder().encode(
+					`event: next\ndata: ${JSON.stringify({ data: { n } })}\n\n`,
+				),
+			);
+			await drain();
+		};
+		await vi.advanceTimersByTimeAsync(heartbeat);
+		await send(1);
+		expect(page.data("fold")).toEqual([{ data: { n: 1 } }]);
+		await vi.advanceTimersByTimeAsync(deadline - heartbeat + 1);
+		await drain();
+		expect(streams).toHaveLength(3);
+		await send(2);
+		expect(page.data("fold")).toEqual([{ data: { n: 1 } }, { data: { n: 2 } }]);
+		expect(page.continuity("fold")).toEqual([]);
+	} finally {
+		page.close();
+		runtime.dispose();
+	}
+});
+
+it("keeps raw and snapshot operations on one reservation in single mode", async () => {
+	const puts = vi.fn();
+	const adapter = graphqlSseAdapter({
+		fetchFn: async (_, init) => {
+			if (init?.method === "PUT") {
+				puts();
+				return new Response("token", { status: 201 });
+			}
+			if (init?.method === "POST") return new Response(null, { status: 202 });
+			if (init?.method === "DELETE") return new Response(null, { status: 200 });
+			return new Response(new ReadableStream<Uint8Array>(), {
+				headers: { "content-type": "text/event-stream" },
+			});
+		},
+	});
+	const runtime = createRuntime({ adapters: [adapter] });
+	const page = new RawPage(runtime);
+	try {
+		page.hello({ anonymous: true });
+		const request = {
+			adapter: "graphql-sse",
+			connection: {
+				url: "https://api.test/ticks",
+				mode: "single",
+				anonymous: true,
+				heartbeatMs: heartbeat,
+			},
+			subscription: { query: "subscription { n }" },
+		};
+		page.subscribe("raw", request);
+		page.subscribe("fold", { ...request, snapshot: "latest" });
+		await drain();
+		expect(page.ofType("error")).toEqual([]);
+		expect(runtime.stats()).toMatchObject({ connections: 1, consumers: 2 });
+		expect(puts).toHaveBeenCalledTimes(1);
+	} finally {
+		page.close();
+		runtime.dispose();
 	}
 });

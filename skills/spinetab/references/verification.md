@@ -23,6 +23,10 @@ instrumentation. A worker-owned socket may not appear in the page's network log.
 
 - Both pages should receive the expected live updates while sharing the upstream
   operation or polling schedule. Two changing UIs alone prove delivery, not sharing.
+- For a shared read, save in one tab while a read is pending. Confirm matching
+  views refresh together and the older result cannot overwrite the new value.
+- For snapshots, join mid-stream and check the initial value, the next live
+  event and what happens after the last subscriber leaves.
 - Measure connections and subscription operations according to the protocol.
   GraphQL SSE distinct mode uses a response per distinct subscription; polling
   may make an initial catch-up read for a joining consumer. Do not equate every

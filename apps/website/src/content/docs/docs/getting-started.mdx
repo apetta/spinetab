@@ -5,9 +5,8 @@ description: Set up Spinetab in Vite, Next.js, Astro, Nuxt, SvelteKit or React R
 
 import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-Choose your app's setup guide. You'll add the plugin, create a client and render
-a subscription. The examples connect to your existing API; no Spinetab backend
-is required.
+Choose your app's setup guide to add the plugin and create a client.
+You can start with a regular HTTP endpoint. No streaming server is required.
 
 Working with a coding agent? [Copy a setup prompt and give it the docs](/docs/using-agents/).
 
@@ -64,6 +63,15 @@ sources fit each library and where to connect them in your framework.
 
 Keep your library's hooks and providers when using an integration. You do not
 need to add Spinetab's value hooks as well.
+
+## Choose when to refresh
+
+- **After a save**, use [a shared read](/docs/transports/polling/#refresh-after-a-write)
+  and call `invalidate(key)` when the write succeeds. [Try it in two tabs](/docs/examples/shared-edits/).
+- **On a timer**, use [polling](/docs/transports/polling/) or [bind an Apollo query](/docs/integrations/apollo/#share-a-query).
+  Matching views share the schedule.
+- **As events arrive**, subscribe to your feed. If a new tab needs the current
+  value immediately, [enable snapshots](/docs/concepts/continuity/#snapshots-for-late-subscribers).
 
 ## Before you deploy
 

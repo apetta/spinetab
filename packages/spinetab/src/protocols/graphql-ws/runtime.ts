@@ -308,6 +308,7 @@ class GraphqlWsConnectionHandle
 					this.#deliberate.add(event);
 				}
 			});
+			for (const record of this.#records) record.sink.suspendSnapshot?.();
 			client.terminate();
 			unlisten();
 		}
@@ -642,6 +643,7 @@ class GraphqlWsConnectionHandle
 		detail: { reason?: ConnectionReason; code?: string },
 	): void {
 		if (this.#disposed) return;
+		for (const record of this.#records) record.sink.suspendSnapshot?.();
 		this.#blocked = kind === "forbidden" ? "terminal" : kind;
 		this.#permanent = detail.reason === "credentials-audience";
 		const attached = this.#attached;
@@ -680,6 +682,7 @@ class GraphqlWsConnectionHandle
 	}
 
 	#restart(reason: CredentialRequest["reason"]): void {
+		for (const record of this.#records) record.sink.suspendSnapshot?.();
 		this.#gen += 1;
 		this.#clearPongDeadline();
 		this.#socket = undefined;

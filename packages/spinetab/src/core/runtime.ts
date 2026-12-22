@@ -38,6 +38,7 @@ import {
 	SpinetabError,
 	serialiseError,
 	toSerialisedError,
+	unsupported,
 } from "./errors.ts";
 import { estimateBytes } from "./estimate.ts";
 import {
@@ -53,6 +54,8 @@ import {
 	isLoopbackHost,
 } from "./origins.ts";
 import { isPlainObject } from "./plain-object.ts";
+import { INVALIDATIONS, resourceId } from "./resource.ts";
+import { type SnapshotReducers, snapshotStore } from "./snapshots.ts";
 import type {
 	CommandOutcome,
 	ConnectionStatus,
@@ -76,6 +79,8 @@ export type AnyRuntimeAdapter = RuntimeAdapter<any, any, any, any, any, any>;
 export interface RuntimeOptions {
 	/** Explicitly selected adapters; duplicate kinds are rejected. */
 	adapters: readonly AnyRuntimeAdapter[];
+	/** Named synchronous worker reducers. "latest" is built in. */
+	reducers?: SnapshotReducers;
 	limits?: Partial<RuntimeLimits>;
 	/**
 	 * Exact `https:` origins, besides the worker's own origin, that may receive
@@ -268,6 +273,7 @@ interface Consumer {
 	options: Json | undefined;
 	seq: number;
 	stopped?: ContinuityReason;
+	waitingForSnapshot?: boolean;
 	missed: number;
 	reported: number;
 	noticeK: number;
@@ -276,6 +282,7 @@ interface Consumer {
 }
 
 interface Group {
+	readonly snapshotMode: "shared" | "isolated" | "midstream" | false;
 	readonly key: string;
 	readonly adapter: AnyRuntimeAdapter;
 	readonly scope: string;
@@ -299,6 +306,7 @@ interface Group {
 }
 
 interface Upstream {
+	snapshot?: ReturnType<typeof snapshotStore>;
 	readonly key: string;
 	readonly group: Group;
 	// biome-ignore lint/suspicious/noExplicitAny: adapter-defined options
@@ -373,6 +381,73 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		kind: adapter.kind,
 		version: adapter.version,
 	}));
+	// Internal topics use the same scoped subscription and delivery limits as network feeds.
+	adapters.set(INVALIDATIONS, {
+		kind: INVALIDATIONS,
+		version: 1,
+		snapshotMode: () => false,
+		subscriptionKey: resourceId,
+		connectionKey: () => "topics",
+		connect(_spec, ctx) {
+			ctx.setStatus({ state: "connected" });
+			const topics = new Map<string, Set<() => void>>();
+			return {
+				subscribe(key, sink) {
+					const id = resourceId(key);
+					const listeners = topics.get(id) ?? new Set();
+					topics.set(id, listeners);
+					const watchers = new Map<
+						string,
+						{ visible: boolean; dirty: boolean }
+					>();
+					let timer: unknown;
+					function schedule() {
+						if (timer !== undefined) return;
+						timer = clock.setTimeout(() => {
+							timer = undefined;
+							const ids: string[] = [];
+							for (const [id, watcher] of watchers) {
+								if (!watcher.dirty || !watcher.visible) continue;
+								watcher.dirty = false;
+								ids.push(id);
+							}
+							if (ids.length) sink.next(null, { consumers: ids });
+						}, 0);
+					}
+					function notify() {
+						for (const watcher of watchers.values()) watcher.dirty = true;
+						schedule();
+					}
+					listeners.add(notify);
+					return {
+						consumerAdded(id, _options, { visible }) {
+							watchers.set(id, { visible, dirty: false });
+						},
+						consumerRemoved(id) {
+							watchers.delete(id);
+						},
+						consumerVisibility(id, visible) {
+							const watcher = watchers.get(id);
+							if (!watcher) return;
+							watcher.visible = visible;
+							if (visible && watcher.dirty) schedule();
+						},
+						unsubscribe() {
+							if (timer !== undefined) clock.clearTimeout(timer);
+							listeners.delete(notify);
+							if (!listeners.size) topics.delete(id);
+						},
+					};
+				},
+				invalidate(key) {
+					for (const notify of topics.get(key) ?? []) notify();
+				},
+				dispose() {
+					topics.clear();
+				},
+			};
+		},
+	});
 	const id = randomId();
 	const holders = new Set<Holder>();
 	const attachments = new Map<string, Att>();
@@ -804,7 +879,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 	const scopeHasGrantUsers = (scope: string) => {
 		for (const group of groups.values()) {
 			// Anonymous groups never use the grant, so they do not keep it.
-			if (group.scope === scope && !group.anonymous) return true;
+			if (
+				group.scope === scope &&
+				!group.anonymous &&
+				group.adapter.kind !== INVALIDATIONS
+			)
+				return true;
 		}
 		return false;
 	};
@@ -821,6 +901,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		att: Att,
 		scope: string,
 		spec: unknown,
+		snapshot?: { name: string; canonical: string },
 	): Group {
 		if (att.anonymous && isPlainObject(spec) && spec.authHeaders === true) {
 			throw new SpinetabError(
@@ -830,6 +911,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 			);
 		}
 		adapter.validateConnection?.(spec);
+		const snapshotMode = adapter.snapshotMode?.(spec) ?? "shared";
+		if (snapshot && snapshotMode === false)
+			throw unsupported(
+				"request.snapshot",
+				"requires a repeatable connection.",
+			);
+		// A raw stream may already have passed the first event the fold needs.
+		const snapshotStream =
+			snapshot && snapshotMode === "isolated"
+				? JSON.stringify([snapshot.name, snapshot.canonical])
+				: undefined;
 		if (isPlainObject(spec) && "url" in spec) {
 			assertAbsoluteEndpoint(spec.url, "request.connection.url");
 		}
@@ -849,7 +941,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		const canonical =
 			adapter.connectionKey?.(spec) ??
 			stableStringify(spec, "request.connection");
-		const key = connectionKey(adapter.kind, scope, canonical, att.anonymous);
+		const baseKey = connectionKey(
+			adapter.kind,
+			scope,
+			canonical,
+			att.anonymous,
+		);
+		const key =
+			snapshotStream === undefined
+				? baseKey
+				: JSON.stringify([baseKey, snapshotStream]);
 		const existing = groups.get(key);
 		if (existing) {
 			cancelIdle(existing);
@@ -860,6 +961,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		}
 		const group: Group = {
 			key,
+			snapshotMode:
+				snapshotStream === undefined && snapshotMode === "isolated"
+					? "shared"
+					: snapshotMode,
 			adapter,
 			scope,
 			anonymous: att.anonymous,
@@ -956,8 +1061,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		) {
 			return;
 		}
-		if (!scopeIsLive(group.scope)) {
-			// A scope end closes its unused connections immediately.
+		if (
+			group.snapshotMode === "isolated" ||
+			group.conn?.retireWhenUnused ||
+			!scopeIsLive(group.scope)
+		) {
+			// An isolated stream cursor must never outlive its snapshot.
 			closeGroup(group);
 			return;
 		}
@@ -984,6 +1093,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		groups.delete(group.key);
 		for (const sub of group.subs.values()) {
 			sub.closed = true;
+			sub.snapshot = undefined;
 			clearLinger(sub);
 		}
 		group.subs.clear();
@@ -1055,6 +1165,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 	function closeUpstream(sub: Upstream): void {
 		if (sub.closed) return;
 		sub.closed = true;
+		sub.snapshot = undefined;
 		clearLinger(sub);
 		sub.group.subs.delete(sub.key);
 		call(() => sub.handle?.unsubscribe());
@@ -1064,7 +1175,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 	function sinkFor(sub: Upstream): SubscriptionSink {
 		const sink: SubscriptionSink = {
 			next: (event, meta) => {
-				if (!sub.closed) deliver(sub, event, meta);
+				if (sub.closed) return;
+				if (!sub.snapshot) return deliver(sub, event, meta);
+				try {
+					if (meta?.consumers)
+						throw unsupported(
+							"snapshot",
+							"cannot retain consumer-specific events.",
+						);
+					const next = sub.snapshot.push(event, meta);
+					if (next) {
+						// Some adapters emit buffered events before confirming the resume.
+						if (sub.snapshot.pending) {
+							for (const consumer of sub.consumers.values())
+								consumer.waitingForSnapshot = true;
+						} else deliver(sub, next.data, meta);
+					}
+				} catch (error) {
+					terminal(sub, {
+						kind: "error",
+						error: toSerialisedError(error, "upstream-error"),
+					});
+				}
 			},
 			error: (error) =>
 				terminal(sub, {
@@ -1073,8 +1205,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 				}),
 			complete: () => terminal(sub, { kind: "complete" }),
 			continuity: (reason, detail) => {
-				if (!sub.closed)
-					broadcastContinuity(sub, reason, detail, isInterruption(sink));
+				if (sub.closed) return;
+				const pending = isInterruption(sink);
+				if (sub.snapshot) {
+					sub.snapshot.pending = pending;
+					if (
+						!pending &&
+						(CONTINUITY_STATE[reason] === "gap" ||
+							CONTINUITY_STATE[reason] === "unknown")
+					)
+						sub.snapshot.reset();
+				}
+				broadcastContinuity(sub, reason, detail, pending);
+				if (sub.snapshot && !pending) {
+					const ids: string[] = [];
+					for (const consumer of sub.consumers.values()) {
+						if (consumer.waitingForSnapshot) ids.push(consumer.id);
+						consumer.waitingForSnapshot = false;
+					}
+					const state = sub.snapshot.value;
+					if (state && ids.length)
+						deliver(sub, state.data, {
+							consumers: ids,
+							eventId: state.eventId,
+							event: state.event,
+						});
+				}
+			},
+			suspendSnapshot: () => {
+				if (sub.snapshot?.value) sub.snapshot.pending = true;
 			},
 			started: () => {
 				sub.started = true;
@@ -1139,6 +1298,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 	function terminal(sub: Upstream, outcome: Terminal): void {
 		if (sub.closed) return;
 		sub.closed = true;
+		sub.snapshot = undefined;
 		clearLinger(sub);
 		sub.group.subs.delete(sub.key);
 		// Terminal messages follow all prior data in the consumer's sequence and
@@ -1406,7 +1566,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 		const { att, sub } = consumer;
 		if (sub.consumers.delete(consumer.id) && !sub.closed) {
 			call(() => sub.handle?.consumerRemoved?.(consumer.id));
-			if (sub.consumers.size === 0) scheduleLinger(sub);
+			if (sub.consumers.size === 0) {
+				if (sub.snapshot || sub.group.conn?.retireWhenUnused)
+					closeUpstream(sub);
+				else scheduleLinger(sub);
+			}
 		}
 		if (att.consumers.get(consumer.c) === consumer) {
 			att.consumers.delete(consumer.c);
@@ -1534,6 +1698,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 			runtime: id,
 			limits: { ...limits },
 			adapters: adapterInfo,
+			snapshots: true,
+			invalidations: true,
 			lease: leaseMs,
 			// This runtime honours the subscribe replay marker.
 			replay: true,
@@ -1769,16 +1935,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 					"The runtime was replaced and this subscription cannot be restarted automatically; its outcome is unknown.",
 				);
 			}
-			group = openGroup(adapter, att, scope, request.connection);
 			const share = request.share ?? "always";
+			const snapshot = request.snapshot;
+			if (
+				snapshot !== undefined &&
+				(!repeatable || share !== "always" || request.stateful)
+			)
+				throw unsupported(
+					"request.snapshot",
+					"requires a repeatable live feed with unrestricted joins.",
+				);
 			const canonical =
 				(adapter.shareable?.(spec) ?? true)
 					? (adapter.subscriptionKey?.(spec) ??
 						stableStringify(spec, "request.subscription"))
 					: uniqueKey();
+			group = openGroup(
+				adapter,
+				att,
+				scope,
+				request.connection,
+				snapshot === undefined ? undefined : { name: snapshot, canonical },
+			);
+			const policy =
+				snapshot === undefined
+					? share
+					: `${share}|snapshot:${JSON.stringify(snapshot)}`;
 			const key = subscriptionKey(
 				group.key,
-				`${canonical}|${repeatable ? "repeatable" : "once"}|${share}`,
+				`${canonical}|${repeatable ? "repeatable" : "once"}|${policy}`,
 			);
 			let sub = group.subs.get(key);
 			if (sub && share === "before-start" && sub.started) {
@@ -1799,6 +1984,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 					started: false,
 					closed: false,
 				};
+				if (snapshot !== undefined) {
+					sub.snapshot = snapshotStore(
+						snapshot,
+						options.reducers,
+						limits.maxMessageBytes,
+						group.snapshotMode === "midstream",
+					);
+					if (msg.replay) sub.snapshot.reset();
+				}
 				group.subs.set(key, sub);
 				cancelIdle(group);
 			} else {
@@ -1835,12 +2029,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 				repeatable,
 			});
 			const upstream = sub;
+			if (!isNew && upstream.snapshot) {
+				const state = upstream.snapshot.value;
+				if (state && !upstream.snapshot.pending) {
+					deliver(upstream, state.data, {
+						consumers: [consumer.id],
+						eventId: state.eventId,
+						event: state.event,
+					});
+				} else if (upstream.snapshot.lost || upstream.snapshot.pending) {
+					consumer.waitingForSnapshot = upstream.snapshot.pending;
+					control(att, {
+						t: "continuity",
+						c,
+						...(upstream.snapshot.pending ? { pending: true } : {}),
+						continuity: {
+							state: "unknown",
+							reason: "reconnected",
+							since: clock.now(),
+						},
+					});
+				}
+			}
 			if (isNew) {
 				try {
 					upstream.handle = group.conn?.subscribe(spec, sinkFor(upstream), {
 						key,
 						repeatable,
-						...(msg.cursor === undefined ? {} : { cursor: msg.cursor }),
+						...(msg.cursor === undefined || snapshot !== undefined
+							? {}
+							: { cursor: msg.cursor }),
 					});
 				} catch (error) {
 					terminal(upstream, {
@@ -1896,6 +2114,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 					"request.scope must match the client's scope.",
 					{ detail: { path: "request.scope" } },
 				);
+			}
+			if (msg.request.adapter === INVALIDATIONS) {
+				const key = resourceId(msg.request.payload);
+				for (const target of groups.values()) {
+					if (
+						target.scope === scope &&
+						target.anonymous === att.anonymous &&
+						target.subs.size
+					)
+						call(() => target.conn?.invalidate?.(key));
+				}
+				reply({ status: "acknowledged", value: null });
+				return;
 			}
 			const adapter = adapterFor(msg.request.adapter);
 			group = openGroup(adapter, att, scope, msg.request.connection);
@@ -2059,6 +2290,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 			for (const group of [...groups.values()]) {
 				for (const sub of group.subs.values()) {
 					sub.closed = true;
+					sub.snapshot = undefined;
 					clearLinger(sub);
 					call(() => sub.handle?.unsubscribe());
 				}
@@ -2169,6 +2401,8 @@ function registerAdapters(
 				{ detail: { path } },
 			);
 		}
+		if (adapter.kind === INVALIDATIONS)
+			throw unsupported(path, "uses a reserved adapter name.");
 		if (adapters.has(adapter.kind)) {
 			throw new SpinetabError(
 				"unsupported-option",

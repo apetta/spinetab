@@ -32,6 +32,10 @@ For example, in one scope:
 - Two commands, mutations or AI generation starts stay two actions, even with the
   same payload.
 
+A resource key groups reads for invalidation. Request identity still includes
+the URL, body, headers, decoder and other read options. Snapshot subscriptions
+also include the snapshot name, so raw events and different folds stay separate.
+
 Per-consumer options, such as a polling interval, never split identity. Unknown
 options are refused with `unsupported-option`, and credentials never enter
 identity. See [Credentials and scopes](/docs/concepts/credentials/).
@@ -42,7 +46,7 @@ identity. See [Credentials and scopes](/docs/concepts/credentials/).
 2. Later consumers, in any tab, join it and receive future events.
 3. Removing one consumer leaves the others running.
 4. When the last consumer leaves, the upstream subscription stops after
-   `lingerMs` (default one macrotask, at most 5 s).
+   `lingerMs` (default one macrotask, at most 5 s). [Snapshot subscriptions](/docs/concepts/continuity/#snapshots-for-late-subscribers) stop immediately.
 5. A connection with no remaining work closes after `idleCloseMs` (default 5 s,
    at most 60 s).
 

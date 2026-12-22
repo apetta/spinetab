@@ -8,6 +8,7 @@ import type {
 import { jitteredBackoff } from "../../core/clock.ts";
 import { isSpinetabError, SpinetabError } from "../../core/errors.ts";
 import { stableStringify } from "../../core/identity.ts";
+import { resourceId } from "../../core/resource.ts";
 import type { ConnectionStatus, Json } from "../../core/types.ts";
 import {
 	assertKnownKeys,
@@ -34,11 +35,13 @@ export type { PollingConnection };
  * keeps them equal); declared here so the page entry is never imported.
  */
 export interface PollingConsumerOptions {
-	/** Minimum 1 000 ms; default 5 000 ms when omitted. */
+	/** Minimum 1 000 ms. Defaults to off for keyed reads, 5 000 ms otherwise. */
 	intervalMs?: number;
 	eligible?: boolean;
 	whileHidden?: boolean;
 	onJoin?: "read" | "await";
+	/** Recovery timestamp (epoch ms). Do not join a request started before it. */
+	after?: number;
 }
 
 /** Consumer options after `parseConsumer`: the interval is always resolved. */
@@ -135,6 +138,7 @@ export function pollingAdapter(
 	};
 	return {
 		kind: KIND,
+		snapshotMode: () => false,
 		version: 1,
 		validateConnection(spec: unknown): asserts spec is PollingConnection {
 			normalise(spec);
@@ -168,26 +172,34 @@ export function pollingAdapter(
 
 /**
  * Per-consumer options. No options, or options without `intervalMs`, poll
- * every `DEFAULT_INTERVAL_MS`; visibility still pauses hidden pages.
+ * every `DEFAULT_INTERVAL_MS` for unkeyed reads. Keyed reads default to on demand.
  */
-function parseConsumer(value: unknown): ParsedConsumer {
-	if (value === undefined) return { intervalMs: DEFAULT_INTERVAL_MS };
+function parseConsumer(value: unknown, keyed = false): ParsedConsumer {
+	const fallback = keyed ? Number.POSITIVE_INFINITY : DEFAULT_INTERVAL_MS;
+	if (value === undefined) return { intervalMs: fallback };
 	if (!isPlainObject(value)) {
 		throw unsupported("consumer", "must be a plain object.", KIND);
 	}
 	assertKnownKeys(
 		value,
-		["intervalMs", "eligible", "whileHidden", "onJoin"],
+		["intervalMs", "eligible", "whileHidden", "onJoin", "after"],
 		"consumer",
 		KIND,
 	);
 	const intervalMs =
-		value.intervalMs === undefined ? DEFAULT_INTERVAL_MS : value.intervalMs;
-	assertPositiveInteger(intervalMs, "consumer.intervalMs", {
-		min: MIN_INTERVAL_MS,
-		max: MAX_INTERVAL_MS,
-		adapter: KIND,
-	});
+		value.intervalMs === undefined ? fallback : value.intervalMs;
+	if (value.after !== undefined)
+		assertPositiveInteger(value.after, "consumer.after", {
+			min: 0,
+			max: Number.MAX_SAFE_INTEGER,
+			adapter: KIND,
+		});
+	if (value.intervalMs !== undefined)
+		assertPositiveInteger(intervalMs, "consumer.intervalMs", {
+			min: MIN_INTERVAL_MS,
+			max: MAX_INTERVAL_MS,
+			adapter: KIND,
+		});
 	for (const key of ["eligible", "whileHidden"] as const) {
 		if (value[key] !== undefined && typeof value[key] !== "boolean") {
 			throw unsupported(`consumer.${key}`, "must be a boolean.", KIND);
@@ -202,6 +214,7 @@ function parseConsumer(value: unknown): ParsedConsumer {
 interface ConsumerState {
 	options: ParsedConsumer;
 	visible: boolean;
+	dirty?: boolean;
 }
 
 interface InFlight {
@@ -228,6 +241,7 @@ function createSchedule(
 	fetchImpl: typeof fetch,
 ): AdapterConnection<Record<string, never>, unknown, never, never, Json> {
 	const consumers = new Map<string, ConsumerState>();
+	const key = spec.key === undefined ? undefined : resourceId(spec.key);
 	const decode = decoders[spec.decoder] as PollingDecoder;
 	let sink: SubscriptionSink<unknown> | undefined;
 	let active = false;
@@ -286,9 +300,16 @@ function createSchedule(
 		}
 		if (inFlight) return;
 		const now = ctx.now();
-		let due = lastCompletion === undefined ? now : lastCompletion + every;
+		let due =
+			lastCompletion === undefined
+				? Number.isFinite(every)
+					? now
+					: Number.POSITIVE_INFINITY
+				: lastCompletion + every;
 		if (joinDue !== undefined && joinDue < due) due = joinDue;
-		if (backoffUntil !== undefined && backoffUntil > due) due = backoffUntil;
+		if (backoffUntil !== undefined)
+			due = Number.isFinite(due) ? Math.max(due, backoffUntil) : backoffUntil;
+		if (!Number.isFinite(due)) return;
 		timer = setTimeout(read, Math.max(0, due - now));
 	}
 
@@ -333,6 +354,7 @@ function createSchedule(
 			if (controller.signal.aborted) throw controller.signal.reason;
 			const response = await fetchImpl(spec.url, {
 				method: spec.method,
+				...(key === undefined ? {} : { cache: "no-store" as const }),
 				headers: { ...spec.headers, ...lowerCase(credentials.headers) },
 				...(spec.body === undefined
 					? {}
@@ -347,6 +369,7 @@ function createSchedule(
 				signal: controller.signal,
 			});
 			if (controller.signal.aborted) throw controller.signal.reason;
+			if (inFlight !== current) return;
 			const outcome = classifyStatus(response.status);
 			if (outcome.kind === "unauthorised") {
 				// Never spin on rejected credentials; only
@@ -406,7 +429,7 @@ function createSchedule(
 			} catch {
 				throw new Transient("protocol-error", "decode-error");
 			}
-			succeed(skipped, { value });
+			if (inFlight === current) succeed(skipped, { value });
 		} catch (error) {
 			if (inFlight !== current) return;
 			if (
@@ -440,19 +463,32 @@ function createSchedule(
 
 	/** A successful read; `result` is absent for a read without content. */
 	function succeed(skipped: number, result?: { value: unknown }): void {
+		if (key !== undefined && !result) {
+			fail("protocol-error", "empty-read");
+			return;
+		}
 		attempt = 0;
 		seriesStart = undefined;
 		backoffUntil = undefined;
 		lastSuccessAt = Date.now();
+		// Report the reconnect outcome before a one-shot replacement result
+		// can reconcile the loss. There may never be a second read.
+		const connected = () =>
+			ctx.setStatus({
+				state: "connected",
+				...(skipped > 0 ? { skippedIntervals: skipped } : {}),
+			});
+		if (key !== undefined) connected();
 		const targets = eligibleIds();
+		if (key !== undefined) {
+			for (const consumer of consumers.values())
+				consumer.dirty = !eligible(consumer);
+		}
 		// Results go only to consumers eligible at completion; nothing is kept.
 		if (result && targets.length > 0) {
 			sink?.next(result.value, { consumers: targets });
 		}
-		ctx.setStatus({
-			state: "connected",
-			...(skipped > 0 ? { skippedIntervals: skipped } : {}),
-		});
+		if (key === undefined) connected();
 	}
 
 	function transient(
@@ -531,6 +567,29 @@ function createSchedule(
 		schedule();
 	}
 
+	function refresh() {
+		if (!active) return;
+		for (const consumer of consumers.values()) consumer.dirty = true;
+		// A read begun before a save cannot satisfy that save. Fence even
+		// fetch implementations that settle after abort.
+		abortRead("superseded");
+		joinDue = ctx.now();
+		schedule();
+	}
+	function catchUp(consumer: ConsumerState) {
+		if (
+			inFlight &&
+			consumer.options.after !== undefined &&
+			inFlight.wallStart < consumer.options.after &&
+			eligible(consumer)
+		) {
+			refresh();
+			return;
+		}
+
+		if (consumer.dirty && eligible(consumer) && !inFlight) joinDue = ctx.now();
+		schedule();
+	}
 	const subscription: AdapterSubscription<Json> = {
 		unsubscribe() {
 			active = false;
@@ -538,9 +597,11 @@ function createSchedule(
 			abortRead("unsubscribed");
 		},
 		consumerAdded(id, options, context) {
+			const parsed = parseConsumer(options, key !== undefined);
 			const consumer: ConsumerState = {
-				options: parseConsumer(options),
+				options: parsed,
 				visible: context.visible,
+				dirty: key !== undefined && parsed.onJoin !== "await",
 			};
 			consumers.set(id, consumer);
 			if (
@@ -550,19 +611,19 @@ function createSchedule(
 			) {
 				// Late joiner: one coalesced fresh read, spaced from the last start; a read in flight already serves the joiner.
 				const every = interval() ?? consumer.options.intervalMs;
-				const spacing = Math.min(every, JOIN_SPACING_CAP_MS);
+				const spacing =
+					key === undefined ? Math.min(every, JOIN_SPACING_CAP_MS) : 0;
 				const earliest =
 					lastStart === undefined ? ctx.now() : lastStart + spacing;
 				joinDue = Math.max(ctx.now(), earliest);
 			}
-			schedule();
+			catchUp(consumer);
 		},
 		consumerUpdated(id, options) {
 			const consumer = consumers.get(id);
 			if (!consumer) return;
-			consumer.options = parseConsumer(options);
-			// Interval changes apply after an in-flight read; never abort it.
-			schedule();
+			consumer.options = parseConsumer(options, key !== undefined);
+			catchUp(consumer);
 		},
 		consumerRemoved(id) {
 			consumers.delete(id);
@@ -572,7 +633,7 @@ function createSchedule(
 			const consumer = consumers.get(id);
 			if (!consumer) return;
 			consumer.visible = visible;
-			schedule();
+			catchUp(consumer);
 		},
 	};
 
@@ -582,12 +643,19 @@ function createSchedule(
 			active = true;
 			return subscription;
 		},
+		get retireWhenUnused() {
+			return key !== undefined && state !== "running";
+		},
+		invalidate(id) {
+			if (key === id) refresh();
+		},
 		probe() {
 			// Coordinated return check: a read that outlived its timeout by wall
 			// clock started before a suspension; abort it so the single catch-up
 			// read can start. Otherwise recompute the schedule.
 			if (inFlight && Date.now() - inFlight.wallStart > spec.timeoutMs) {
 				abortRead("stale after suspension");
+				joinDue = ctx.now();
 			}
 			schedule();
 		},
