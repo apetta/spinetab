@@ -177,6 +177,58 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+describe("keyed reads", () => {
+	it("can wait for invalidation without starting an initial request", async () => {
+		const { calls, handle, connection } = setup({ spec: { key: ["list"] } });
+		handle.consumerAdded("watch", { onJoin: "await" }, { visible: true });
+		await vi.advanceTimersByTimeAsync(90_000);
+		expect(calls).toHaveLength(0);
+		connection.invalidate?.('["list"]');
+		await vi.advanceTimersByTimeAsync(0);
+		expect(calls[0]?.init.cache).toBe("no-store");
+		await respond(calls[0]);
+	});
+	it("coalesces invalidations, stays idle between them and honours the shortest explicit polling interval", async () => {
+		const { calls, handle, connection, join } = setup({
+			spec: { key: ["list"] },
+		});
+		handle.consumerAdded("watch", undefined, { visible: true });
+		await vi.advanceTimersByTimeAsync(0);
+		await respond(calls[0]);
+		await vi.advanceTimersByTimeAsync(90_000);
+		expect(calls).toHaveLength(1);
+		connection.invalidate?.('["list"]');
+		connection.invalidate?.('["list"]');
+		await vi.advanceTimersByTimeAsync(0);
+		await respond(calls[1]);
+		expect(calls).toHaveLength(2);
+		join("fast", 1000);
+		join("slow", 3000);
+		await vi.advanceTimersByTimeAsync(0);
+		await respond(calls[2]);
+		await vi.advanceTimersByTimeAsync(1000);
+		await respond(calls[3]);
+		handle.consumerRemoved("fast");
+		handle.consumerRemoved("slow");
+		await vi.advanceTimersByTimeAsync(90_000);
+		expect(calls).toHaveLength(4);
+	});
+
+	it("supersedes an older in-flight read for recovery and lets other waiters join the replacement", async () => {
+		const { calls, handle, delivered } = setup({ spec: { key: ["list"] } });
+		handle.consumerAdded("first", undefined, { visible: true });
+		await vi.advanceTimersByTimeAsync(10);
+		const after = Date.now();
+		handle.consumerAdded("second", { after }, { visible: true });
+		expect(calls[0]?.aborted).toBe(true);
+		await vi.advanceTimersByTimeAsync(1);
+		handle.consumerAdded("third", { after }, { visible: true });
+		await respond(calls[1]);
+		expect(calls).toHaveLength(2);
+		expect(delivered[0]?.consumers).toEqual(["first", "second", "third"]);
+	});
+});
+
 describe("schedule", () => {
 	it("reads immediately for the first consumer and every interval after completion (fixed delay)", async () => {
 		const { calls, join, delivered } = setup();

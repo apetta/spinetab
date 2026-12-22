@@ -87,6 +87,7 @@ export function requestKey(request: SubscriptionRequest<unknown>): string {
 		repeatable: request.repeatable,
 		share: request.share,
 		stateful: request.stateful,
+		snapshot: request.snapshot,
 	});
 }
 

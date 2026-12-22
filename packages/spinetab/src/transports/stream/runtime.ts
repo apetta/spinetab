@@ -82,6 +82,7 @@ export function streamAdapter(
 	return {
 		kind: "stream",
 		version: 1,
+		snapshotMode: (spec) => (spec.repeatable === true ? "isolated" : false),
 		validateConnection(spec: unknown): asserts spec is StreamConnectionSpec {
 			validateStreamConnection(spec, { requireAbsolute: true });
 			if (!Object.hasOwn(parsers, spec.parser ?? DEFAULT_STREAM_PARSER)) {
@@ -174,7 +175,10 @@ class StreamConnection
 				}
 			},
 			lost: () => {
-				for (const sub of this.subs) this.lost.add(sub);
+				for (const sub of this.subs) {
+					sub.sink.suspendSnapshot?.();
+					this.lost.add(sub);
+				}
 			},
 			interrupted: (restart) => {
 				for (const sub of [...this.lost]) {
@@ -241,11 +245,12 @@ class StreamConnection
 	private openSession(): HttpStreamSession {
 		const limit = this.ctx.limits.maxFrameBytes;
 		const skip = this.spec.malformed === "skip";
+		const gaps: { reason: string; at: number }[] = [];
 		const context: ParserContext = {
 			maxFrameBytes: limit,
-			malformed: (reason) => {
+			malformed: (reason, framesBefore = Number.POSITIVE_INFINITY) => {
 				if (!skip) throw new SpinetabError("malformed-frame", reason);
-				this.recordMalformed(reason);
+				gaps.push({ reason, at: framesBefore });
 			},
 		};
 		const parser: ParserInstance<unknown> = this.parser(context);
@@ -254,12 +259,25 @@ class StreamConnection
 		let sinceFrame = 0;
 
 		const deliver = (frames: unknown[]) => {
-			for (const frame of frames) {
+			// Parsers return batches. Keep a skipped line between its neighbours.
+			// An unpositioned custom-parser gap invalidates the whole batch.
+			let gap = 0;
+			const reportThrough = (index: number) => {
+				let pending = gaps[gap];
+				while (pending && pending.at <= index) {
+					this.recordMalformed(pending.reason);
+					pending = gaps[++gap];
+				}
+			};
+			for (const [index, frame] of frames.entries()) {
+				reportThrough(index);
 				if (parser.heartbeat?.(frame)) continue;
 				for (const sub of [...this.subs]) {
 					if (this.subs.has(sub)) sub.sink.next(frame);
 				}
 			}
+			reportThrough(Infinity);
+			gaps.length = 0;
 		};
 
 		const run = (step: () => unknown[], bytes: number) => {

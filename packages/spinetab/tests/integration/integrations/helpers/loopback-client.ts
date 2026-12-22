@@ -400,6 +400,9 @@ function attachClient(shared: Shared): LoopbackClient {
 			}
 			return handle;
 		},
+		async invalidate() {
+			throw new Error("This test client has no shared runtime.");
+		},
 		async command<R>(request: CommandRequest<R>): Promise<CommandOutcome<R>> {
 			const adapter = adapterFor(request.adapter);
 			const { hosted } = connectionFor(

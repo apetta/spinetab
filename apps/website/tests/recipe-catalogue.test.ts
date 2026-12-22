@@ -29,7 +29,9 @@ const expected = [...reactHosts, ...otherHosts].flatMap((host) => [
 		(consumer) => feeds.map((source) => `${host}/${consumer}/${source}`),
 	),
 	...(reactHosts.includes(host)
-		? ["graphql-ws", "graphql-sse"].map((source) => `${host}/apollo/${source}`)
+		? ["graphql-ws", "graphql-sse", "graphql-http"].map(
+				(source) => `${host}/apollo/${source}`,
+			)
 		: []),
 	...["trpc-ws", "trpc-sse"].map((source) => `${host}/trpc/${source}`),
 	...(!host.endsWith("-solid") ? [`${host}/ai/chat`] : []),
@@ -39,7 +41,7 @@ function checkCoverage(ids: string[]) {
 	assert.deepEqual([...ids].sort(), [...expected].sort());
 }
 test("every curated stack has exactly one recipe", () => {
-	assert.equal(expected.length, 238);
+	assert.equal(expected.length, 242);
 	assert.equal(retiredRecipes.length, 18);
 	checkCoverage(recipes.map((r) => r.id));
 });

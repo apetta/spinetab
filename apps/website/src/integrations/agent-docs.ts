@@ -93,7 +93,7 @@ export default function agentDocs(): AstroIntegration {
 				await writeFile(join(root, "recipe-index.md"), recipeIndex);
 				await writeFile(
 					join(root, "llms.txt"),
-					`# Spinetab\n\n> A client-side TypeScript library for sharing live subscriptions across browser tabs.\n\nStart with your framework's setup guide, then choose a recipe for your existing API and data library. Read continuity guidance before relying on reconnection to recover missed updates.\n\nEvery page below has a generated Markdown version. Examples describe interactive browser demonstrations; the Markdown does not contain live telemetry.\n\n## Recipes\n\n- [Complete recipes by app, data library and connection](${new URL("/recipe-index.md", site)})\n\n## Documentation\n\n${entries.join("\n")}\n`,
+					`# Spinetab\n\n> A client-side TypeScript library for sharing HTTP reads, polling and live subscriptions across browser tabs.\n\nStart with your framework's setup guide, then choose a recipe for your existing API and data library. See Polling for refresh after a save, Apollo Client for shared GraphQL queries, and Continuity for snapshots and recovery.\n\nEvery page below has a generated Markdown version. Examples describe interactive browser demonstrations; the Markdown does not contain live telemetry.\n\n## Recipes\n\n- [Complete recipes by app, data library and connection](${new URL("/recipe-index.md", site)})\n\n## Documentation\n\n${entries.join("\n")}\n`,
 				);
 				logger.info(
 					`Generated ${pages.length} Markdown pages, recipe index and llms.txt`,

@@ -1,6 +1,9 @@
 import { type HttpReadSpec, normaliseHttpRead } from "../../core/http.ts";
+import { resourceId } from "../../core/resource.ts";
+import type { ResourceKey } from "../../core/types.ts";
 import {
-	isPlainObject,
+	assertObject,
+	isJson,
 	refuseCredentialCarriers,
 	unsupported,
 } from "../../core/validate.ts";
@@ -11,7 +14,10 @@ import { refuseQueryCarriers } from "../shared/options.ts";
  * credential-header policy. `authHeaders` stays absent when unset, so unset,
  * `true` and `false` are three identities; it is never filled in.
  */
-export type PollingConnection = HttpReadSpec & { authHeaders?: boolean };
+export type PollingConnection = HttpReadSpec & {
+	authHeaders?: boolean;
+	key?: ResourceKey;
+};
 
 /**
  * Shared by the page builder and the runtime adapter (version skew). Static
@@ -22,9 +28,15 @@ export function normalisePollingRead(
 	path: string,
 	adapter: string,
 ): PollingConnection {
-	const hasFlag = isPlainObject(input) && Object.hasOwn(input, "authHeaders");
-	const { authHeaders, ...read } = hasFlag ? input : { authHeaders: undefined };
-	const spec = normaliseHttpRead(hasFlag ? read : input, path, adapter);
+	assertObject(input, path, adapter);
+	const { authHeaders, key, ...read } = input;
+	const spec: PollingConnection = normaliseHttpRead(read, path, adapter);
+	if (key !== undefined) {
+		resourceId(key);
+		if (spec.body !== undefined && !isJson(spec.body))
+			throw unsupported(`${path}.body`, "must contain JSON data.", adapter);
+		spec.key = [...(key as ResourceKey)];
+	}
 	refuseCredentialCarriers(spec.headers, `${path}.headers`, adapter);
 	refuseQueryCarriers(spec.url, `${path}.url`, adapter);
 	if (authHeaders === undefined) return spec;

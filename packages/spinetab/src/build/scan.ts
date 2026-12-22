@@ -70,7 +70,7 @@ export interface SourceScan {
 }
 
 /** One adapter entry quoted anywhere: the fail-open reading of a region. */
-const MENTIONS = ADAPTER_TABLE.map((row) => ({
+const MENTIONS = [...ADAPTER_TABLE, { entry: "apollo" }].map((row) => ({
 	row,
 	pattern: new RegExp(`["'\`]spinetab/${row.entry}["'\`]`),
 }));
@@ -109,6 +109,19 @@ function add(scan: SourceScan, record: ImportRecord): void {
 	// `/runtime` subpaths, `spinetab/worker` and `spinetab/runtime` are
 	// worker-side code, never a page request for an adapter.
 	const entry = /^spinetab\/([a-z0-9-]+)$/.exec(record.specifier)?.[1];
+	// Only the HTTP query binding needs polling. Subscription-only imports
+	// keep their existing adapter set.
+	if (entry === "apollo") {
+		if (record.typeOnly) scan.typeOnly.add(entry);
+		else if (
+			record.names === undefined ||
+			record.names.includes("bindApolloQuery")
+		) {
+			if (record.names !== undefined) scan.entries.add(entry);
+			scan.kinds.add("polling");
+		}
+		return;
+	}
 	const row = entry === undefined ? undefined : rowOfEntry(entry);
 	if (!row) return;
 	if (record.typeOnly) {

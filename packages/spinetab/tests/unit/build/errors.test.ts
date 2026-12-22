@@ -539,6 +539,26 @@ describe("graph check", () => {
 		}
 	});
 
+	it("requires polling only when an Apollo importer uses shared queries", () => {
+		const root = makeTree({
+			"query.ts": 'import {bindApolloQuery} from "spinetab/apollo";',
+			"namespace.ts":
+				'import * as apollo from "spinetab/apollo"; apollo.spinetabSplit({});',
+			"sub.ts": 'import {spinetabSplit} from "spinetab/apollo";',
+		});
+		const graph = (name: string) =>
+			new Map([["apollo", new Set([join(root, name)])]]);
+		const empty = { kinds: [], missingPeers: [] };
+		expect(checkGraph(empty, graph("query.ts"))?.code).toBe(
+			"adapter-not-generated",
+		);
+		expect(checkGraph(empty, graph("sub.ts"))).toBeUndefined();
+		expect(checkGraph(empty, graph("namespace.ts"))).toBeUndefined();
+		expect(
+			checkGraph({ kinds: ["polling"], missingPeers: [] }, graph("query.ts")),
+		).toBeUndefined();
+	});
+
 	it("ignores importers whose only import of an entry is type-only", () => {
 		const root = makeTree({
 			"src/describe.ts":

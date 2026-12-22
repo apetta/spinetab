@@ -1,6 +1,6 @@
 import { createRuntime } from "spinetab/runtime";
 import { serveSharedWorker } from "spinetab/worker";
-import { adapters } from "./live.adapters";
+import { adapters, reducers } from "./live.adapters";
 
 interface HarnessCommand {
 	harness?: "crash" | "hang";
@@ -26,4 +26,4 @@ self.addEventListener("connect", (event) => {
 	});
 });
 
-serveSharedWorker(() => createRuntime({ adapters }));
+serveSharedWorker(() => createRuntime({ adapters, reducers }));

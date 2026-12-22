@@ -42,6 +42,7 @@ test("HTML and Markdown stay separate and conditional requests revalidate", asyn
 		"/index.md",
 		"/docs.md",
 		"/docs/recipes/nextjs/apollo/graphql-sse.md",
+		"/docs/recipes/nextjs/apollo/graphql-http.md",
 	]) {
 		const response = await request.get(path);
 		expect(response.status(), path).toBe(200);
@@ -105,20 +106,35 @@ test("Markdown navigation leads to complete setup and recovery guidance", async 
 	expect(homepage).toContain("## How connection sharing works");
 	const index = await (await request.get("/llms.txt")).text();
 	expect(index).toContain("/docs/setup/nextjs.md");
+	expect(index).toContain("/docs/examples/shared-edits.md");
+	const edits = await (
+		await request.get("/docs/examples/shared-edits.md")
+	).text();
+	expect(edits).toContain(
+		"](https://spinetab.com/docs/examples/shared-edits/)",
+	);
+	expect(edits).not.toContain("Connecting to the shared worker");
 	expect(index).toContain("/docs/concepts/continuity.md");
 	const recipes = await (await request.get("/recipe-index.md")).text();
 	for (const path of [
 		"/docs/recipes/nextjs/apollo/graphql-sse.md",
+		"/docs/recipes/nextjs/apollo/graphql-http.md",
 		"/docs/recipes/vite-vue/query/sse.md",
 	]) {
 		expect(recipes).toContain(path);
 		const markdown = await (await request.get(path)).text();
 		expect(markdown).toContain("## Before you start");
 		expect(markdown).toMatch(/## 4\\?\. Mount the view/);
-		expect(markdown).toContain(
-			"Reconnecting alone does not reconstruct missed state",
-		);
-		expect(markdown).toContain("/docs/concepts/continuity.md");
+		if (path.endsWith("/graphql-http.md")) {
+			expect(markdown).toContain("bindApolloQuery");
+			expect(markdown).toContain("await spinetab.invalidate(key)");
+			expect(markdown).not.toMatch(/graphql-(ws|sse)@|Subscription\.queue/);
+		} else {
+			expect(markdown).toContain(
+				"Reconnecting alone does not reconstruct missed state",
+			);
+			expect(markdown).toContain("/docs/concepts/continuity.md");
+		}
 		expect(markdown).toContain("**File:");
 	}
 });

@@ -261,6 +261,26 @@ export function checkGraph(
 			? importedEntries
 			: new Map([...importedEntries].map((entry) => [entry, new Set()]));
 	for (const entry of [...importers.keys()].sort(compareText)) {
+		if (entry === "apollo") {
+			// Only a query binding imports the polling implementation.
+			if (
+				!present.has("polling") &&
+				[...(importers.get(entry) ?? [])].some((file) => {
+					try {
+						return scanSource(readFileSync(file, "utf8"), file).entries.has(
+							entry,
+						);
+					} catch {
+						return false;
+					}
+				})
+			)
+				return new SpinetabBuildError({
+					code: "adapter-not-generated",
+					entry: "polling",
+				});
+			continue;
+		}
 		const row = rowOfEntry(entry);
 		if (!row) continue;
 		const needed = neededKinds(row.entry, row.kinds, importers.get(entry));
@@ -328,14 +348,16 @@ function neededKinds(
 
 export function adapterEntryOf(specifier: string): string | undefined {
 	const match = /^spinetab\/([a-z0-9-]+)$/.exec(specifier);
-	return match?.[1] !== undefined && rowOfEntry(match[1])
+	return match?.[1] !== undefined &&
+		(match[1] === "apollo" || rowOfEntry(match[1]))
 		? match[1]
 		: undefined;
 }
 
 export function adapterEntryOfPath(path: string): string | undefined {
 	const match = /[\\/]spinetab[\\/]dist[\\/]([a-z0-9-]+)\.c?js$/.exec(path);
-	return match?.[1] !== undefined && rowOfEntry(match[1])
+	return match?.[1] !== undefined &&
+		(match[1] === "apollo" || rowOfEntry(match[1]))
 		? match[1]
 		: undefined;
 }

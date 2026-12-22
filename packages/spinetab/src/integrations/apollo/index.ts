@@ -22,6 +22,8 @@ import type {
 	GraphqlResult,
 } from "../../protocols/graphql/types.ts";
 
+export { type ApolloQueryOptions, bindApolloQuery } from "./query.ts";
+
 /**
  * Terminating Apollo Client 4 link for GraphQL subscriptions over Spinetab. It delegates to a `graphqlWs()` or `graphqlSse()`
  * endpoint; the protocol client runs in the worker, never in the page.
@@ -44,6 +46,8 @@ import type {
  * `queryDeduplication: false` for subscriptions that differ only there.
  */
 export interface SpinetabLinkOptions {
+	/** Opt in to the latest complete subscription result for late joiners. */
+	snapshot?: "latest";
 	/** Auth scope; defaults to the client's scope. */
 	scope?: string;
 	/** Complete-state feed, or an application refresh that rejects on failure. */
@@ -122,6 +126,11 @@ export class SpinetabLink extends ApolloLink {
 		this.#client = client;
 		this.#endpoint = endpoint;
 		this.#options = options;
+		if (options.snapshot !== undefined && options.snapshot !== "latest")
+			throw new SpinetabError(
+				"unsupported-option",
+				"Apollo snapshot must be latest.",
+			);
 		if (
 			options.reconcile !== undefined &&
 			options.reconcile !== "latest" &&
@@ -174,6 +183,8 @@ export class SpinetabLink extends ApolloLink {
 				observer.error(error);
 				return;
 			}
+			if (this.#options.snapshot)
+				request = { ...request, snapshot: this.#options.snapshot };
 			let closed = false;
 			let released = false;
 			let stopRecovery: (() => void) | undefined;

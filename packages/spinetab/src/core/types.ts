@@ -260,6 +260,8 @@ export interface SubscriptionRequest<E = unknown, C = unknown, S = Selection> {
 	share?: "always" | "before-start";
 	/** Late joiners need a resume position (for example AI SDK streams). */
 	stateful?: boolean;
+	/** Keep a bounded, ephemeral value for late subscribers. */
+	snapshot?: string;
 	/** Phantom for event type inference; never set at runtime. */
 	__event?: E;
 }
@@ -361,6 +363,9 @@ export type CommandOutcome<R = unknown> =
 	/** May have reached the server; do not retry blindly. */
 	| { status: "unknown"; error: SerialisedError };
 
+/** Exact, non-secret application resource selector within one scope. */
+export type ResourceKey = readonly (string | number | boolean | null)[];
+
 export type SharingPolicy = "prefer" | "require" | "off";
 
 /**
@@ -446,6 +451,8 @@ export interface SpinetabClient {
 		request: CommandRequest<R>,
 		options?: { timeoutMs?: number; signal?: AbortSignal },
 	): Promise<CommandOutcome<R>>;
+	/** Notify matching listeners and schedule fresh reads. Resolves on dispatch, before network completion. */
+	invalidate(key: ResourceKey): Promise<void>;
 	/** Credential rotation within the current scope. */
 	setCredentialRevision(
 		revision: CredentialRevision,

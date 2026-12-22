@@ -130,7 +130,8 @@ export const sections: Record<
 	apollo: {
 		slug: "apollo",
 		label: "Apollo Client",
-		description: "Share GraphQL subscriptions through Apollo's client.",
+		description:
+			"Share GraphQL queries, polling or subscriptions with Apollo Client.",
 	},
 	trpc: {
 		slug: "trpc",
@@ -148,6 +149,7 @@ export const sources = {
 	sse: "Server-sent events",
 	websocket: "WebSocket",
 	stream: "Fetch stream",
+	"graphql-http": "GraphQL queries over HTTP",
 	"graphql-ws": "GraphQL over WebSocket",
 	"graphql-sse": "GraphQL over SSE",
 	"socket-io": "Socket.IO",
@@ -169,7 +171,7 @@ const routes: Record<Consumer, readonly Source[]> = {
 	direct: ordinary,
 	query: ordinary,
 	swr: ordinary,
-	apollo: ["graphql-ws", "graphql-sse"],
+	apollo: ["graphql-ws", "graphql-sse", "graphql-http"],
 	trpc: ["trpc-ws", "trpc-sse"],
 	ai: ["chat"],
 };
@@ -184,10 +186,21 @@ const combinations: Recipe[] = contexts.flatMap((context) =>
 	(Object.keys(routes) as Consumer[]).flatMap((consumer) =>
 		consumer === "swr" && context.renderer !== "react"
 			? []
-			: routes[consumer].map((source) => {
-					const id = `${context.id}/${consumer}/${source}`;
-					return { id, context, consumer, source, url: `/docs/recipes/${id}/` };
-				}),
+			: routes[consumer]
+					.filter(
+						(source) =>
+							source !== "graphql-http" || context.renderer === "react",
+					)
+					.map((source) => {
+						const id = `${context.id}/${consumer}/${source}`;
+						return {
+							id,
+							context,
+							consumer,
+							source,
+							url: `/docs/recipes/${id}/`,
+						};
+					}),
 	),
 );
 export const retiredRecipes = combinations.filter(

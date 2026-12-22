@@ -31,6 +31,18 @@ export class SpinetabError extends Error {
 	}
 }
 
+export function unsupported(
+	path: string,
+	message: string,
+	adapter?: string,
+): SpinetabError {
+	return new SpinetabError(
+		"unsupported-option",
+		`${adapter ? `${adapter}: ` : ""}${path} ${message}`,
+		{ detail: adapter ? { path, adapter } : { path } },
+	);
+}
+
 /** The package's own adapter kinds; a custom adapter's kind gets the generic hint. */
 const PACKAGE_KIND =
 	/^(?:polling|sse|stream|websocket|graphql-(?:ws|sse)|socket-io|trpc-(?:ws|sse)|ai-sdk)$/;

@@ -1,6 +1,6 @@
 # Spinetab
 
-Share live subscriptions across browser tabs with a SharedWorker. Spinetab manages
+Share live subscriptions and HTTP reads across browser tabs with a SharedWorker. Spinetab manages
 connection sharing, subscription cleanup and recovery, with a per-tab fallback
 when sharing is unavailable. Your application keeps control of its data and cache.
 
@@ -22,6 +22,8 @@ in an existing Vite app. See the
 [framework guides](apps/website/src/content/docs/docs/frameworks.md) for Next.js,
 Astro, Nuxt, SvelteKit and React Router setup.
 
+- [Refresh across tabs after a write](packages/spinetab/README.md#refresh-across-tabs)
+- [Snapshots for late subscribers](apps/website/src/content/docs/docs/concepts/continuity.md#snapshots-for-late-subscribers)
 - [Package API and configuration](packages/spinetab/README.md)
 - [Documentation](apps/website/src/content/docs/docs)
 - [Compatibility](apps/website/src/content/docs/docs/compatibility.md)

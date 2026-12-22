@@ -26,6 +26,7 @@ export type {
 	RuntimeStatsOptions,
 } from "../core/runtime.ts";
 export { createRuntime } from "../core/runtime.ts";
+export type { SnapshotReducer, SnapshotReducers } from "../core/snapshots.ts";
 export type {
 	CommandOutcome,
 	ConnectionStatus,

@@ -1,0 +1,186 @@
+<form data-markdown-exclude id="shared-edits" autocomplete="off">
+	<div class="saved">
+		<span>Saved status</span>
+		<output aria-label="Saved status">—</output>
+	</div>
+	<div class="controls">
+		<label for="next-status">New status</label>
+		<select id="next-status" disabled>
+			<option>Planned</option>
+			<option selected>In progress</option>
+			<option>Complete</option>
+		</select>
+		<button type="submit" disabled>Save</button>
+	</div>
+	<p role="status">Connecting to the shared worker…</p>
+</form>
+<noscript data-markdown-exclude>Enable JavaScript to try the example.</noscript>
+
+<script>
+import { createSpinetab, invalidations } from "spinetab";
+
+const key = ["example", "project-status"] as const;
+const storage = "spinetab:example:project-status";
+
+function start() {
+	const form = document.querySelector<HTMLFormElement>("#shared-edits");
+	const saved = form?.querySelector("output");
+	const select = form?.querySelector("select");
+	const save = form?.querySelector("button");
+	const message = form?.querySelector("p");
+	if (!form || !saved || !select || !save || !message) return;
+
+	const client = createSpinetab({
+		anonymous: true,
+		sharing: "require",
+		worker: () =>
+			new SharedWorker(new URL("./edits.worker.ts", import.meta.url), {
+				type: "module",
+				name: "spinetab-shared-edits",
+			}),
+	});
+
+	const disable = (reason: string) => {
+		save.disabled = select.disabled = true;
+		message.textContent = reason;
+	};
+
+	let updates = 0;
+	let initial = true;
+	const refresh = () => {
+		try {
+			saved.value = localStorage.getItem(storage) ?? "Planned";
+			if (initial)
+				select.value =
+					saved.value === "In progress" ? "Complete" : "In progress";
+			initial = false;
+			save.disabled = select.disabled = false;
+			message.textContent = updates
+				? `Refreshes after a save · ${updates}`
+				: "Connected. Save a change in either tab.";
+		} catch {
+			disable("Allow site storage and reload to try this example.");
+		}
+	};
+
+	const unavailable = () =>
+		disable(
+			"This example needs a working SharedWorker. Try another browser or reload.",
+		);
+	const stop = client.status.subscribe(({ mode }) => {
+		if (mode === "failed") unavailable();
+	});
+	client.subscribe(invalidations(key), {
+		status({ connection }) {
+			if (connection.state === "connected") refresh();
+		},
+		next() {
+			updates++;
+			refresh();
+		},
+		error: unavailable,
+	});
+
+	form.onsubmit = async (event) => {
+		event.preventDefault();
+		try {
+			localStorage.setItem(storage, select.value);
+		} catch {
+			disable("Allow site storage and reload to try this example.");
+			return;
+		}
+		try {
+			await client.invalidate(key);
+		} catch {
+			disable("Saved locally. Reload both tabs to reconnect.");
+		}
+	};
+
+	window.addEventListener(
+		"pagehide",
+		() => {
+			form.onsubmit = null;
+			stop();
+			client.dispose();
+			disable("Connecting to the shared worker…");
+		},
+		{ once: true },
+	);
+}
+
+start();
+window.addEventListener("pageshow", (event) => {
+	if (event.persisted) start();
+});
+</script>
+<style>
+#shared-edits {
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.75rem;
+	padding: clamp(1rem, 4vw, 1.5rem);
+}
+#shared-edits * {
+	margin: 0;
+}
+.saved,
+.controls {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+.saved {
+	justify-content: space-between;
+	border-bottom: 1px solid var(--sl-color-gray-5);
+	padding-bottom: 1rem;
+}
+output {
+	font-size: 1.35rem;
+	font-weight: bold;
+	color: var(--sl-color-white);
+}
+.controls {
+	padding-block: 1rem;
+}
+select,
+button {
+	padding: 0.55rem 0.85rem;
+	border: 1px solid var(--sl-color-gray-4);
+	border-radius: 0.4rem;
+	font: inherit;
+	color: inherit;
+	background: var(--sl-color-bg);
+	cursor: pointer;
+}
+select {
+	flex: 1;
+}
+button {
+	border-color: transparent;
+	color: var(--sl-color-black);
+	background: var(--sl-color-white);
+	font-weight: bold;
+	padding-inline: 1.4rem;
+}
+select:focus-visible,
+button:focus-visible {
+	outline: 2px solid var(--sl-color-accent);
+	outline-offset: 3px;
+}
+button:hover {
+	background: var(--sl-color-accent-high);
+}
+:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+p {
+	font-size: var(--sl-text-sm);
+	color: var(--sl-color-gray-2);
+}
+@media (max-width: 32rem) {
+	label {
+		flex-basis: 100%;
+	}
+}
+</style>

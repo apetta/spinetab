@@ -49,10 +49,16 @@ export function recipeFiles(recipe: Recipe): ExampleFile[] {
 		local(`query/Queue.${authoredSuffix}`, `Queue.${suffix}`);
 	}
 	if (consumer === "apollo") {
-		local(`apollo/${source}.ts`, "endpoint.ts");
-		local("apollo/document.ts", "document.ts");
 		if (c.framework !== "nextjs") local("apollo/client.ts", "client.ts");
-		local("apollo/Queue.tsx", "Queue.tsx");
+		if (source === "graphql-http") {
+			local("apollo/http-link.ts", "link.ts");
+			local("apollo/QueryQueue.tsx", "Queue.tsx");
+		} else {
+			local(`apollo/${source}.ts`, "endpoint.ts");
+			local("apollo/document.ts", "document.ts");
+			local("apollo/link.ts", "link.ts");
+			local("apollo/Queue.tsx", "Queue.tsx");
+		}
 	}
 	if (consumer === "trpc") {
 		local("trpc/router.ts", "router.ts");
@@ -89,11 +95,9 @@ export function recipeFiles(recipe: Recipe): ExampleFile[] {
 }
 export function dependencies({ consumer, source, context }: Recipe) {
 	const result = ["spinetab"];
-	if (source.startsWith("graphql-"))
-		result.push(
-			"graphql@^17.0.2",
-			`${source}@^${source === "graphql-ws" ? "6.3.0" : "2.6.1"}`,
-		);
+	if (source.startsWith("graphql-")) result.push("graphql@^17.0.2");
+	if (source === "graphql-ws" || source === "graphql-sse")
+		result.push(`${source}@^${source === "graphql-ws" ? "6.3.0" : "2.6.1"}`);
 	if (source === "socket-io") result.push("socket.io-client@^4.8.4");
 	if (consumer === "query")
 		result.push(

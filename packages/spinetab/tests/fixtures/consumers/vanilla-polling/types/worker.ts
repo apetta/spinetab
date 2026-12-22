@@ -7,4 +7,10 @@ import { defineWorker } from "spinetab/worker";
 export default defineWorker(() => [pollingAdapter()], {
 	limits: { maxSubscriptions: 64 },
 	setupTimeoutMs: 5_000,
+	reducers: {
+		sum: {
+			initial: () => 0,
+			reduce: (state: number, delta: number) => state + delta,
+		},
+	},
 });

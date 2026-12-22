@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, inject, it, vi } from "vitest";
 import { createSpinetab } from "../../../src/index.ts";
-import { pollEvery, polling } from "../../../src/transports/polling/index.ts";
+import {
+	pollEvery,
+	polling,
+	sharedRead,
+} from "../../../src/transports/polling/index.ts";
 import { pollingAdapter } from "../../../src/transports/polling/runtime.ts";
 import { defineWorker } from "../../../src/worker/index.ts";
 import { byId, uniqueId, waitFor } from "./helpers.ts";
@@ -28,6 +32,33 @@ function stubBrowser(baseURI: string) {
 }
 
 describe("createSpinetab in local mode (end to end)", () => {
+	it("refreshes keyed reads within a local runtime without crossing clients", async () => {
+		stubBrowser(`${origin}/app/`);
+		const local = async () => ({
+			default: defineWorker(() => [pollingAdapter()]),
+		});
+		const a = createSpinetab({ sharing: "off", local });
+		const b = createSpinetab({ sharing: "off", local });
+		const key = ["local"] as const;
+		const id = uniqueId("local-scope");
+		const feed = sharedRead<{ n: number }>(`/poll/value?id=${id}`, { key });
+		const left: number[] = [],
+			right: number[] = [];
+		try {
+			a.subscribe(feed, (v) => left.push(v.n));
+			await waitFor(() => left.length === 1);
+			b.subscribe(feed, (v) => right.push(v.n));
+			await waitFor(() => right.length === 1);
+			await a.invalidate(key);
+			await waitFor(() => left.length === 2);
+			expect(left).toEqual([1, 3]);
+			expect(right).toEqual([2]);
+			expect((await byId(origin, id)).stats.requests).toBe(3);
+		} finally {
+			a.dispose();
+			b.dispose();
+		}
+	});
 	it("loads the local runtime lazily and delivers real polling results in order", async () => {
 		stubBrowser(`${origin}/app/`);
 		const id = uniqueId("local");

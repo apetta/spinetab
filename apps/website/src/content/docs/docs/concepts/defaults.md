@@ -9,7 +9,7 @@ this page collects client settings, queue limits and diagnostics.
 | Setting                   | Default                                    | Option                                 |
 | ------------------------- | ------------------------------------------ | -------------------------------------- |
 | Sharing                   | `prefer`                                   | `sharing: "require"` or `"off"`        |
-| Polling interval          | 5 000 ms                                   | `pollEvery(ms)`                        |
+| Polling interval          | 5 000 ms unkeyed, off for keyed reads      | `pollEvery(ms)`                        |
 | Polling in hidden tabs    | Hidden consumers are ineligible by default | `pollEvery(ms, { whileHidden: true })` |
 | SSE mode                  | `fetch`                                    | `mode: "eventsource"`                  |
 | SSE payload               | JSON, delivered as the value               | `decoder: "text"`                      |
@@ -26,7 +26,7 @@ this page collects client settings, queue limits and diagnostics.
 | Reconciliation            | None; loss is reported through continuity  | `reconcile`                            |
 | Unhandled terminal errors | Reported once                              | An `error` callback, `onCallbackError` |
 
-`pollEvery` is exported from `spinetab/polling`, beside `polling`.
+`spinetab/polling` exports `polling`, `pollEvery` and [keyed reads](/docs/transports/polling/#refresh-after-a-write). [Snapshots](/docs/concepts/continuity/#snapshots-for-late-subscribers) are opt-in.
 
 ## Bundler plugin
 
@@ -71,24 +71,24 @@ export default defineWorker(() => [pollingAdapter()], {
 These defaults bound queues, connections and idle time. Override only the limits
 your application needs to change.
 
-| Limit                           | Default          | When exceeded                                                          |
-| ------------------------------- | ---------------- | ---------------------------------------------------------------------- |
-| `maxPendingMessages`            | 256 per tab      | Consumers whose next event no longer fits get `gap/overflow`           |
-| `maxPendingBytes`               | 1 MiB per tab    | As above                                                               |
-| `maxPendingMessagesPerConsumer` | 64               | That consumer gets `gap/overflow`; others continue                     |
-| `maxPendingBytesPerConsumer`    | 256 KiB          | As above                                                               |
-| `maxMessageBytes`               | 256 KiB          | Consumers of that event get `gap/message-too-large`; never truncated   |
-| `maxControlMessages`            | 64 per tab       | Later status messages wait in a bounded queue                          |
-| `maxFrameBytes`                 | 256 KiB          | `frame-too-large`; the response is aborted and the connection `failed` |
-| `maxPendingCommands`            | 64               | The new command settles `not-sent` with `limit-exceeded`               |
-| `commandTimeoutMs`              | 30 000 ms        | The command settles `unknown`                                          |
-| `credentialTimeoutMs`           | 5 000 ms per tab | `auth-blocked/credentials-missing` after at most three tabs            |
-| `maxConsumersPerAttachment`     | 1 000            | `limit-exceeded` on the new subscription                               |
-| `maxSubscriptions`              | 1 000            | As above                                                               |
-| `maxConnections`                | 32               | As above                                                               |
-| `leaseMs`                       | 180 000 ms       | The silent tab is released; it reattaches with continuity `unknown`    |
-| `idleCloseMs`                   | 5 000 ms         | An unused connection closes (maximum 60 000 ms)                        |
-| `lingerMs`                      | 0 ms             | The upstream subscription stops one macrotask after its last consumer  |
+| Limit                           | Default          | When exceeded                                                           |
+| ------------------------------- | ---------------- | ----------------------------------------------------------------------- |
+| `maxPendingMessages`            | 256 per tab      | Consumers whose next event no longer fits get `gap/overflow`            |
+| `maxPendingBytes`               | 1 MiB per tab    | As above                                                                |
+| `maxPendingMessagesPerConsumer` | 64               | That consumer gets `gap/overflow`; others continue                      |
+| `maxPendingBytesPerConsumer`    | 256 KiB          | As above                                                                |
+| `maxMessageBytes`               | 256 KiB          | Consumers of that event get `gap/message-too-large`; never truncated    |
+| `maxControlMessages`            | 64 per tab       | Later status messages wait in a bounded queue                           |
+| `maxFrameBytes`                 | 256 KiB          | `frame-too-large`; the response is aborted and the connection `failed`  |
+| `maxPendingCommands`            | 64               | The new command settles `not-sent` with `limit-exceeded`                |
+| `commandTimeoutMs`              | 30 000 ms        | The command settles `unknown`                                           |
+| `credentialTimeoutMs`           | 5 000 ms per tab | `auth-blocked/credentials-missing` after at most three tabs             |
+| `maxConsumersPerAttachment`     | 1 000            | `limit-exceeded` on the new subscription                                |
+| `maxSubscriptions`              | 1 000            | As above                                                                |
+| `maxConnections`                | 32               | As above                                                                |
+| `leaseMs`                       | 180 000 ms       | The silent tab is released; it reattaches with continuity `unknown`     |
+| `idleCloseMs`                   | 5 000 ms         | An unused connection closes (maximum 60 000 ms)                         |
+| `lingerMs`                      | 0 ms             | One macrotask after the last consumer leaves, immediately for snapshots |
 
 Limits must be positive integers, except `lingerMs`, which also accepts zero.
 Per-consumer limits cannot exceed the per-tab
@@ -112,7 +112,7 @@ structured cloning copies it.
 | Worker setup (`setupTimeoutMs`)          | 10 s, with up to 64 early tabs buffered (`maxEarlyPorts`)             |
 | Native transport retries                 | From 1 s, doubling to 30 s with full jitter; 10 attempts or 5 minutes |
 | WebSocket acknowledgement                | 10 000 ms, then `unknown`                                             |
-| Polling                                  | Interval 5 000 ms, minimum 1 000 ms; read timeout 30 000 ms           |
+| Polling                                  | Unkeyed interval 5 000 ms, minimum 1 000 ms. Read timeout 30 000 ms   |
 
 The handshake, probe and heartbeat timings are client options. `setupTimeoutMs`
 and `maxEarlyPorts` are `defineWorker` options, set in your worker file. Native

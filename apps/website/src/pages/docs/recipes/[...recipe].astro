@@ -77,14 +77,14 @@ const headings = recipe
     </div>
   </> : context ? <>
     <nav aria-label="Recipe navigation"><a href="/docs/recipes/">All recipes</a></nav>
-    <p>Choose how to use subscriptions in {context.label}.</p>
+    <p>Choose how to share reads or subscriptions in {context.label}.</p>
     <RecipePicker framework={context.framework} selected={recipes.find((r) => r.context.id === context.id)} />
     <ul>{Object.entries(sections).map(([consumer, entry]) => {
       const target = recipes.find((r) => r.context.id === context.id && r.consumer === consumer);
       return target && <li><a href={target.url}>{entry.label}</a></li>;
     })}</ul>
   </> : <>
-    <p>Complete examples for your app, from installation to a working subscription.</p>
+    <p>Set up shared reads and subscriptions in your app.</p>
     <div class="recipe-sections">
       {Object.values(sections).map((entry) => <section>
         <h2><a href={`/docs/recipes/${entry.slug}/`}>{entry.label}</a></h2>
