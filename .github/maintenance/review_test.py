@@ -1024,6 +1024,28 @@ class PrepareEvidenceTests(unittest.TestCase):
             self.assertIn("-\t\t\t\t\t\tunchanged_line_2000(value);\n", record["patch"])
             self.assertIn("+\t\t\t\t\t\tchanged_line_2000(value);\n", record["patch"])
 
+    def test_packet_cap_includes_the_boundary_and_rejects_one_byte_over(self):
+        paths = ["packages/spinetab/src/example.ts"]
+        evidence, _ = self.prepare(paths, "old();\n", "new();\n")
+        size = len(json.dumps(evidence, indent=2).encode("utf-8"))
+        with patch.object(review, "MAX_EVIDENCE_BYTES", size):
+            accepted, outputs = self.prepare(paths, "old();\n", "new();\n")
+        self.assertEqual(accepted, evidence)
+        self.assertTrue(any(call.kwargs.get("ready") == "true" for call in outputs))
+        with patch.object(review, "MAX_EVIDENCE_BYTES", size - 1):
+            rejected, outputs = self.prepare(paths, "old();\n", "new();\n")
+        self.assertIsNone(rejected)
+        self.assertFalse(any(call.kwargs.get("ready") == "true" for call in outputs))
+
+    def test_unchanged_renames_count_towards_the_review_input_limit(self):
+        text = "x" * 1999 + "\n"
+        source = text * 100
+        paths = [{"filename": f"new/{i}.ts", "previous_filename": f"old/{i}.ts", "status": "renamed"}
+                 for i in range(6)]
+        evidence, outputs = self.prepare(paths, source, source)
+        self.assertIsNone(evidence)
+        self.assertFalse(any(call.kwargs.get("ready") == "true" for call in outputs))
+
     def test_long_evidence_line_still_fails_closed(self):
         evidence, outputs = self.prepare(["packages/spinetab/src/example.ts"], "old();\n", "x" * 8001)
         self.assertIsNone(evidence)

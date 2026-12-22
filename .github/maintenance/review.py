@@ -19,6 +19,7 @@ REVIEW_APP_ID = 5362510
 REVIEW_CHECK = "Review"
 MAX_REVIEW_FILES = 100
 MAX_CHANGED_LINES = 5_000
+MAX_EVIDENCE_BYTES = 2 * 1024 * 1024
 MARKER = "<!-- spinetab-maintenance-review -->"
 AUTHORISATION = "<!-- spinetab-maintenance-authorisation -->"
 SUPERVISOR_APP = {"id": 1144995, "slug": "chatgpt-codex-connector"}
@@ -380,9 +381,12 @@ def prepare():
                     record["patch"] = patch
                     del record["after"]
                 encoded = json.dumps(evidence, indent=2)
+            # Unchanged context and both sides of a rename still consume review capacity.
+            payload = encoded.encode("utf-8")
+            require(len(payload) <= MAX_EVIDENCE_BYTES, "Review input exceeds 2 MiB; split the change")
             require(all(len(line) <= 8000 for line in encoded.splitlines()), "Long evidence lines need human review")
             current(pr["number"], pr["head"]["sha"], main, supervisor_comment_id=supervisor_id)
-            Path("review-input.json").write_text(encoded)
+            Path("review-input.json").write_bytes(payload)
             output(ready="true", pr=pr["number"], head=pr["head"]["sha"], base=main,
                    ci_run=run["id"], ci_attempt=run["run_attempt"], supervisor_comment_id=supervisor_id)
             print(f"Prepared public, inert evidence for PR #{pr['number']} at {pr['head']['sha']}")
