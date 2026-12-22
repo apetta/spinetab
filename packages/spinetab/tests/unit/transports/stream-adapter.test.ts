@@ -392,6 +392,12 @@ describe("bounds and malformed input", () => {
 		await flush(20);
 		expect(record.events).toEqual([{ n: 1 }, { n: 3 }]);
 		expect(record.continuity).toEqual([{ reason: "decode-error" }]);
+		expect(record.log).toEqual([
+			"next",
+			"continuity:decode-error",
+			"next",
+			"complete",
+		]);
 		expect(record.completed).toBe(1);
 		expect(
 			fake.diagnostics.some((event) => event.type === "malformed-frame"),

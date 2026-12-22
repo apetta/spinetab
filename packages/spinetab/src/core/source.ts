@@ -6,7 +6,23 @@ import type {
 } from "./types.ts";
 import { unsupported } from "./validate.ts";
 
-/** Normalise sources before keying so bindings and integrations share the request identity sent by the client. */
+/** Share the latest complete event, or the complete state of a named worker reducer. */
+export function withSnapshot<E>(
+	source: Source<E>,
+	name?: "latest",
+): SubscriptionRequest<E>;
+export function withSnapshot<State>(
+	source: Source<unknown>,
+	name: string,
+): SubscriptionRequest<State>;
+export function withSnapshot(
+	source: Source<unknown>,
+	name = "latest",
+): SubscriptionRequest<unknown> {
+	if (typeof name !== "string" || !name)
+		throw unsupported("snapshot", "must be a non-empty name.");
+	return { ...toRequest(source, "source"), snapshot: name };
+}
 
 /**
  * A feed becomes its default selection; a request is returned as is. Never

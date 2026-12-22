@@ -196,6 +196,15 @@ to the request and check it before writing, so an obsolete refresh cannot replac
 newer data. For a feed of changes, also merge live events with the snapshot using
 a server version or watermark; cancellation alone does not establish their order.
 
+## Refresh after a write
+
+Pass a [keyed HTTP read](/docs/transports/polling/#refresh-after-a-write) to
+`bindQuery` to update each tab's `QueryClient` from one request. For example,
+use `sharedRead("/api/queue", { key: ["queue"] })` as the source. Call
+`spinetab.invalidate(["queue"])` after a successful save. The resource key can
+differ from the TanStack `queryKey`. Disable competing fetches and refetch timers
+on the observers of this data.
+
 ## Configure cache updates
 
 Store a field with `map`, or fold events with `reduce(current, event, meta)`.

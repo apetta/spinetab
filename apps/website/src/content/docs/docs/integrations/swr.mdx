@@ -59,6 +59,24 @@ The example can use polling, WebSocket, a repeatable fetch stream, or a
 `sse()`. Keep the source builder a pure function of the SWR key. For Vue, Svelte
 or Solid, use a [Spinetab binding](/docs/frameworks/) or TanStack Query instead.
 
+For [shared HTTP reads](/docs/transports/polling/#refresh-after-a-write), keep
+the string SWR key and derive a resource key from it. Replace the SSE builder
+above with this function and call `spinetab.invalidate(["price", symbol])`
+after a successful save.
+
+```ts
+import { sharedRead } from "spinetab/polling";
+
+const priceSource = (symbol: string) =>
+  sharedRead<{ price: number }>(`/api/prices/${encodeURIComponent(symbol)}`, {
+    key: ["price", symbol],
+  });
+```
+
+Pass `priceSource` as the second argument to `swrSubscription`.
+A separate `useSWR` entry still needs its own update. Avoid scheduling a second
+poll for the same data.
+
 ## Default behaviour
 
 | Behaviour                               | Default                                                                                   |

@@ -23,7 +23,7 @@ Query also provides `reduce` for accumulating updates.
 
 | Backend                | Source                                                                          | Library integration           |
 | ---------------------- | ------------------------------------------------------------------------------- | ----------------------------- |
-| HTTP JSON              | [`polling()`](/docs/transports/polling/)                                        | TanStack Query or SWR         |
+| HTTP JSON              | [`sharedRead()` or `polling()`](/docs/transports/polling/)                      | TanStack Query or SWR         |
 | Server-sent events     | [`sse()`](/docs/transports/sse/)                                                | TanStack Query or SWR         |
 | Raw WebSocket          | [`websocket()`](/docs/transports/websocket/)                                    | TanStack Query or SWR         |
 | Fetch stream           | [`stream()`](/docs/transports/stream/)                                          | TanStack Query or SWR         |
@@ -31,7 +31,11 @@ Query also provides `reduce` for accumulating updates.
 | GraphQL over SSE       | [`graphqlSse().subscription()`](/docs/protocols/graphql/#graphql-over-sse)      | Apollo, TanStack Query or SWR |
 | Socket.IO              | [`socketIo().subscription()`](/docs/protocols/socket-io/)                       | TanStack Query or SWR         |
 
-[Apollo](/docs/integrations/apollo/) accepts the GraphQL **endpoint** directly
+For GraphQL queries over HTTP, choose **Apollo Client** and **GraphQL queries over HTTP**
+above. [Bind the query](/docs/integrations/apollo/#share-a-query) to share reads
+after saves or on a timer. Keep mutations on your existing link.
+
+For subscriptions, [Apollo](/docs/integrations/apollo/) accepts the GraphQL **endpoint** directly
 and builds operations from your documents. With TanStack Query, SWR or a UI
 binding, build the `.subscription()` request yourself. GraphQL results include
 `data` and `errors`; Socket.IO events are argument arrays. Neither is silently
@@ -53,7 +57,7 @@ Two integrations provide their own transport path:
 | Component state | React, Vue, Svelte, Solid; vanilla callbacks                                       | [Using subscriptions](/docs/frameworks/)                                                                        |
 | TanStack Query  | Any of its React, Vue, Svelte or Solid clients backed by the compatible Query core | [Bind a cache and clean up by framework](/docs/integrations/tanstack-query/#start-and-stop-with-your-component) |
 | SWR             | React, including Next.js and React Router                                          | [SWR subscription hook](/docs/integrations/swr/)                                                                |
-| Apollo          | Apollo Client 4's link API; use a UI library compatible with that version          | [GraphQL link and React example](/docs/integrations/apollo/)                                                    |
+| Apollo          | Apollo Client 4's link API; use a UI library compatible with that version          | [Subscriptions](/docs/integrations/apollo/) or [shared queries](/docs/integrations/apollo/#share-a-query)       |
 | tRPC            | Framework-independent typed client; keep your existing UI integration              | [Subscription links and cleanup](/docs/integrations/trpc/#use-it-in-your-app)                                   |
 | AI SDK          | A chat UI accepting the installed AI SDK's `ChatTransport` interface               | [Chat transport and follow lifecycle](/docs/integrations/ai-sdk/)                                               |
 

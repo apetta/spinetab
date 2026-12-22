@@ -240,6 +240,9 @@ export function createFakeClient(
 				},
 			};
 		},
+		async invalidate() {
+			throw new Error("This test client has no shared runtime.");
+		},
 		async command<R>(): Promise<CommandOutcome<R>> {
 			return { status: "sent" };
 		},

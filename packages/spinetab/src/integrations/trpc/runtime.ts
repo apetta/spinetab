@@ -494,6 +494,7 @@ abstract class TrpcConnectionBase<
 		grant?: Credentials,
 	): void {
 		if (this.disposed) return;
+		for (const record of this.records) record.sink.suspendSnapshot?.();
 		this.blocked = kind;
 		this.permanent = detail.reason === "credentials-audience";
 		this.gen += 1;
@@ -519,6 +520,7 @@ abstract class TrpcConnectionBase<
 	}
 
 	protected restart(reason: CredentialRequest["reason"]): void {
+		for (const record of this.records) record.sink.suspendSnapshot?.();
 		this.gen += 1;
 		this.teardownClient();
 		this.blocked = undefined;

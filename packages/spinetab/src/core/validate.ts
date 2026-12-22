@@ -1,20 +1,8 @@
-import { SpinetabError } from "./errors.ts";
+import { unsupported } from "./errors.ts";
 import { isPlainObject } from "./plain-object.ts";
-import type { Credentials } from "./types.ts";
+import type { Credentials, Json } from "./types.ts";
 
-export { isPlainObject };
-
-export function unsupported(
-	path: string,
-	message: string,
-	adapter?: string,
-): SpinetabError {
-	return new SpinetabError(
-		"unsupported-option",
-		`${adapter ? `${adapter}: ` : ""}${path} ${message}`,
-		{ detail: adapter ? { path, adapter } : { path } },
-	);
-}
+export { isPlainObject, unsupported };
 
 /** Reject any own key not in `allowed` (unknown options are never ignored). */
 export function assertKnownKeys(
@@ -174,7 +162,10 @@ const FORBIDDEN_HEADER =
  * booleans and null; no `undefined` member, no cycle. A value reused in two
  * places is fine.
  */
-function isJson(value: unknown, stack: Set<object> = new Set()): boolean {
+export function isJson(
+	value: unknown,
+	stack: Set<object> = new Set(),
+): value is Json {
 	if (value === null || typeof value === "string" || typeof value === "boolean")
 		return true;
 	if (typeof value === "number") return Number.isFinite(value);

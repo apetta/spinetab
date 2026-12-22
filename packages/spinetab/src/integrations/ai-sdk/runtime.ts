@@ -93,6 +93,7 @@ export function aiSdkAdapter(
 	}
 	return {
 		kind: AI_ADAPTER_KIND,
+		snapshotMode: () => false,
 		version: AI_ADAPTER_VERSION,
 		validateConnection(spec: unknown): asserts spec is AiConnectionSpec {
 			const record = plainObject(spec, "connection");

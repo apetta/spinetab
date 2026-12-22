@@ -3,7 +3,7 @@ title: Limits
 description: Where connection sharing helps, what recovery needs and which responsibilities stay with your app.
 ---
 
-Spinetab reduces duplicate subscription work in apps used across several tabs.
+Spinetab shares HTTP reads and live subscriptions across tabs.
 Your backend still authorises requests and owns durable data. Your app or data
 library still owns its cache.
 
@@ -12,6 +12,11 @@ library still owns its cache.
 Matching subscriptions share work when they reach the same worker with the same
 scope and request options. Separate browser profiles, storage partitions and
 worker URLs use separate workers. In local mode, each tab runs its own work.
+
+[Invalidations](/docs/transports/polling/#refresh-after-a-write) tell active
+consumers to refresh. They do not synchronise entire caches or reach other devices.
+[Snapshots](/docs/concepts/continuity/#snapshots-for-late-subscribers) last
+only while the subscription is active.
 
 Connection counts depend on the source: GraphQL over SSE in `distinct` mode uses
 one response per subscription, for example. See

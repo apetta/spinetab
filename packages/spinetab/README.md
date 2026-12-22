@@ -72,6 +72,34 @@ visible; `pollEvery(ms)` from `spinetab/polling`, passed as the third argument,
 changes the interval. An observer object `{ next, error, status }` in place of the
 function also receives errors and status changes.
 
+## Refresh across tabs
+
+For repeatable HTTP reads, give the resource a key. Call `invalidate` after a
+successful write in any tab, including one with no active read.
+
+```ts
+import { sharedRead } from "spinetab/polling";
+
+const key = ["queue", 42] as const;
+const queue = sharedRead<{ open: number }>("/api/queues/42", { key });
+const view = spinetab.subscribe(queue, (value) => console.log(value.open));
+
+// After the server confirms the save
+await spinetab.invalidate(key);
+```
+
+Matching reads share a request on join and on invalidation. Add `pollEvery(ms)`
+for periodic refreshes. `readOnce(spinetab, queue)` shares an in-flight read
+and releases its subscription on completion. For notifications alone, subscribe
+to `invalidations(key)` from `spinetab`. Signals stay within the same runtime,
+scope and credential mode. Local fallback coordinates only the local client.
+
+Each tab owns its cache. Use the same feed with TanStack Query or SWR, or
+`bindApolloQuery` from `spinetab/apollo` for complete GraphQL queries over HTTP.
+For live feeds, `withSnapshot(source)` from `spinetab` gives a late subscriber
+the latest complete event. Use a named worker reducer for incremental events.
+The snapshot expires when the last subscriber leaves.
+
 ## Plugin configuration
 
 The plugin takes three options, all optional:

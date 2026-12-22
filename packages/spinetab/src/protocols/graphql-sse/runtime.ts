@@ -248,6 +248,12 @@ export function graphqlSseAdapter(
 > {
 	return {
 		kind: "graphql-sse",
+		// Distinct watchdogs identify a stalled request by its body. Keep an
+		// identical raw operation from suspending a healthy snapshot.
+		snapshotMode: (spec) =>
+			spec.mode !== "single" && spec.heartbeatMs !== undefined
+				? "isolated"
+				: "shared",
 		version: 1,
 		validateConnection(spec: unknown): asserts spec is GraphqlSseConnection {
 			validateGraphqlSseConnection(spec, { absolute: true });
@@ -1047,6 +1053,7 @@ class GraphqlSseConnectionHandle
 		grant?: Credentials,
 	): void {
 		if (this.#disposed) return;
+		for (const record of this.#records) record.sink.suspendSnapshot?.();
 		this.#blocked = kind === "forbidden" ? "terminal" : kind;
 		this.#permanent = detail.reason === "credentials-audience";
 		// Fence and stop the whole client: every stream ends quietly and the
@@ -1075,6 +1082,7 @@ class GraphqlSseConnectionHandle
 	}
 
 	#restart(reason: CredentialRequest["reason"]): void {
+		for (const record of this.#records) record.sink.suspendSnapshot?.();
 		this.#gen += 1;
 		this.#disposeClient();
 		this.#blocked = undefined;

@@ -1,10 +1,10 @@
 ---
 title: Documentation
-description: Share live subscriptions across browser tabs. Start with your frontend setup, then connect your existing API.
+description: Share HTTP requests, polling and live subscriptions across browser tabs using your existing API.
 ---
 
-Spinetab shares live subscriptions across tabs of your app. When two tabs ask for
-the same feed, Spinetab can share its connection or polling schedule between them.
+Spinetab lets tabs share a connection, a polling schedule or an HTTP request.
+When someone saves a change in one tab, the others can refresh together.
 
 It runs in the browser and connects to your existing API. Your framework handles
 rendering; libraries such as Apollo, TanStack Query and SWR keep managing their
@@ -17,21 +17,24 @@ client and render your first subscription. The plugin generates the worker for
 you. Use a framework binding for component cleanup, or the core API in vanilla
 JavaScript.
 
-Try [Orbit](/docs/examples/orbit/) or [Live transit](/docs/examples/live-transit/)
-to see sharing work across real browser tabs before adding it to your app.
+Try [Shared edits](/docs/examples/shared-edits/) to see a save reach another tab,
+[Orbit](/docs/examples/orbit/) for polling or [Live transit](/docs/examples/live-transit/)
+for subscriptions.
 
 ## Use the API you already have
 
 Choose the source that matches your backend. There is no Spinetab server to install.
 
-| Your API                                      | Guide                                     |
-| --------------------------------------------- | ----------------------------------------- |
-| An HTTP endpoint you read at intervals        | [Polling](/docs/transports/polling/)      |
-| Server-sent events                            | [SSE](/docs/transports/sse/)              |
-| NDJSON or a line-delimited streaming response | [Fetch streams](/docs/transports/stream/) |
-| A WebSocket feed or custom socket protocol    | [WebSocket](/docs/transports/websocket/)  |
-| GraphQL subscriptions over WebSocket or SSE   | [GraphQL](/docs/protocols/graphql/)       |
-| Socket.IO events                              | [Socket.IO](/docs/protocols/socket-io/)   |
+| Your API                                      | Guide                                                           |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| A JSON endpoint you refresh after a save      | [Shared reads](/docs/transports/polling/#refresh-after-a-write) |
+| GraphQL queries over HTTP                     | [Apollo queries](/docs/integrations/apollo/#share-a-query)      |
+| An HTTP endpoint you read at intervals        | [Polling](/docs/transports/polling/)                            |
+| Server-sent events                            | [SSE](/docs/transports/sse/)                                    |
+| NDJSON or a line-delimited streaming response | [Fetch streams](/docs/transports/stream/)                       |
+| A WebSocket feed or custom socket protocol    | [WebSocket](/docs/transports/websocket/)                        |
+| GraphQL subscriptions over WebSocket or SSE   | [GraphQL](/docs/protocols/graphql/)                             |
+| Socket.IO events                              | [Socket.IO](/docs/protocols/socket-io/)                         |
 
 For an existing client library, use its integration:
 [Apollo](/docs/integrations/apollo/), [TanStack Query](/docs/integrations/tanstack-query/),
@@ -49,6 +52,10 @@ work within the same worker and scope. Use a different scope for each user or
 tenant; different endpoints and subscription parameters also stay separate.
 When a browser cannot share a worker,
 Spinetab falls back to running in each tab.
+
+For tabs that join a live feed partway through, opt into a
+[snapshot](/docs/concepts/continuity/#snapshots-for-late-subscribers) to send the
+latest value or accumulated state before the next event.
 
 After an interruption, Spinetab restores active, repeatable subscriptions. Recovering missed
 events still needs replay from your server or a refresh from your app. Spinetab

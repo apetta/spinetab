@@ -88,6 +88,20 @@ describe("scanSource", () => {
 		).toEqual([]);
 	});
 
+	it("infers the HTTP adapter only for Apollo shared queries or opaque imports", () => {
+		expect(
+			kindsOf('import {bindApolloQuery as watch} from "spinetab/apollo";'),
+		).toEqual(["polling"]);
+		expect(
+			kindsOf('import type {ApolloQueryOptions} from "spinetab/apollo";'),
+		).toEqual([]);
+		expect(kindsOf('import {spinetabSplit} from "spinetab/apollo";')).toEqual(
+			[],
+		);
+		expect(kindsOf('import * as apollo from "spinetab/apollo";')).toEqual([
+			"polling",
+		]);
+	});
 	it("selects tRPC kinds by named import", () => {
 		expect(kindsOf('import { spinetabWsLink } from "spinetab/trpc";')).toEqual([
 			"trpc-ws",

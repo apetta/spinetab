@@ -1,9 +1,9 @@
 ---
 name: spinetab
 description: >-
-  Integrate or debug Spinetab to share live subscriptions across browser tabs.
+  Integrate or debug Spinetab to share live subscriptions and HTTP reads across tabs.
   Use for duplicate WebSocket connections, SSE streams, HTTP polling or GraphQL
-  subscriptions across tabs; replacing custom SharedWorker subscription plumbing;
+  subscriptions across tabs, refreshing tabs after a save, late subscribers,
   or following resumable AI SDK generations. Covers React, Vue, Svelte and Solid,
   with TanStack Query, SWR, Apollo and tRPC integrations.
 license: MIT
@@ -11,7 +11,7 @@ license: MIT
 
 # Spinetab
 
-Spinetab shares matching live subscription work through a SharedWorker, with a
+Spinetab shares HTTP reads and live subscriptions through a SharedWorker, with a
 per-tab fallback. It connects to the application's existing API; the application
 or its data library retains its cache.
 
@@ -22,7 +22,7 @@ existing code. Distinguish full-state events from incremental changes; this
 determines recovery. Ask only for API details that the project does not establish.
 
 Use Spinetab where sharing live work across tabs addresses the task. It does not
-provide cross-tab cache synchronisation, persistence, a backend or exactly-once
+replicate whole caches or provide persistence, a backend or exactly-once
 delivery. Page imports are SSR-safe, but subscriptions run in browsers, not Node.js
 or React Native. Work that must continue after every tab closes belongs on the
 backend. See [limits](https://spinetab.com/docs/limits.md) when assessing suitability.
@@ -41,6 +41,7 @@ Use the relevant integration guide to adapt it to the existing application:
 | Application uses                               | Guide                                                                      |
 | ---------------------------------------------- | -------------------------------------------------------------------------- |
 | Component state in React, Vue, Svelte or Solid | [Framework bindings](https://spinetab.com/docs/frameworks.md)              |
+| HTTP reads and cross-tab invalidation          | [Shared reads](https://spinetab.com/docs/transports/polling.md)            |
 | TanStack Query                                 | [TanStack Query](https://spinetab.com/docs/integrations/tanstack-query.md) |
 | SWR                                            | [SWR](https://spinetab.com/docs/integrations/swr.md)                       |
 | Apollo Client                                  | [Apollo](https://spinetab.com/docs/integrations/apollo.md)                 |
@@ -67,6 +68,12 @@ Recipe defaults such as `anonymous: true` and `reconcile: "latest"` are not univ
 Read [reliability](references/reliability.md) for these choices, account changes,
 commands or resumable streams; for a focused repair, read only the relevant sections.
 
+- Check the installed exports before using newer features. For repeatable reads,
+  use `sharedRead` and call `invalidate(key)` after a successful write. Avoid
+  duplicate timers. For [Apollo HTTP recipes](https://spinetab.com/docs/recipes/apollo.md),
+  select `graphql-http` and pair `bindApolloQuery` with cache-only observers.
+  For late subscribers, use `withSnapshot` for complete events or a named worker
+  reducer for deltas. Verify how it recovers from missing history.
 - Keep existing providers, caches, routes, authentication and query/mutation
   behaviour. Recipe providers and demo schemas make examples standalone; reuse
   the application's equivalents. Keep its data library's hooks instead of adding

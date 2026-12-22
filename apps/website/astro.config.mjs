@@ -47,10 +47,14 @@ export default defineConfig({
 				},
 				{
 					label: "Examples",
-					items: ["docs/examples/orbit", "docs/examples/live-transit"],
+					items: [
+						"docs/examples/orbit",
+						"docs/examples/live-transit",
+						"docs/examples/shared-edits",
+					],
 				},
 				{
-					label: "Subscriptions",
+					label: "Data sources",
 					collapsed: true,
 					items: [
 						"docs/transports/polling",

@@ -93,8 +93,8 @@ function report(
  * `refetchQueries` (under `errorPolicy` `all` or `ignore`) resolve on failure,
  * all three resolve when nothing was refetched, and TanStack's
  * `queryClient.query` (or `fetchQuery`) resolves with the cached data when
- * its fetch is cancelled, so none of them confirms a refresh on its own. No
- * cross-tab coordination: every tab refreshes.
+ * its fetch is cancelled, so none of them confirms a refresh on its own. Each tab runs its own callback. Use
+ * readOnce() from spinetab/polling to share the underlying HTTP read.
  * Returns `stop`.
  */
 export function reconcileOnLoss<E>(

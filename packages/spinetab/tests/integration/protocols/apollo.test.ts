@@ -14,9 +14,12 @@ import {
 import { createRuntime, type Runtime } from "../../../src/core/runtime.ts";
 import type { SubscriptionStatus } from "../../../src/core/types.ts";
 import { SpinetabLink } from "../../../src/integrations/apollo/index.ts";
+import { graphqlSse } from "../../../src/protocols/graphql-sse/index.ts";
+import { graphqlSseAdapter } from "../../../src/protocols/graphql-sse/runtime.ts";
 import { graphqlWs } from "../../../src/protocols/graphql-ws/index.ts";
 import { graphqlWsAdapter } from "../../../src/protocols/graphql-ws/runtime.ts";
 import type { GraphqlWsTagCounters } from "../../fixtures/servers/graphql-ws.ts";
+import { tab } from "../core/helpers.ts";
 import { createAdapterClient } from "./adapter-client.ts";
 import {
 	clearFault,
@@ -87,6 +90,78 @@ function setup(tag: string, options: { queryDeduplication?: boolean } = {}) {
 }
 
 describe("SpinetabLink in a real ApolloClient", () => {
+	it("replays the latest result to another tab and a second local observer on one SSE operation", async () => {
+		const streams: ReadableStreamDefaultController<Uint8Array>[] = [];
+		const adapter = graphqlSseAdapter({
+			fetchFn: async () =>
+				new Response(
+					new ReadableStream<Uint8Array>({
+						start(controller) {
+							streams.push(controller);
+						},
+					}),
+					{ headers: { "content-type": "text/event-stream" } },
+				),
+		});
+		const runtime = createRuntime({ adapters: [adapter] });
+		const open = () => {
+			const { client } = tab(runtime, primaryOrigin(), { anonymous: true });
+			const apollo = new ApolloClient({
+				cache: new InMemoryCache(),
+				link: new SpinetabLink(
+					client,
+					graphqlSse({ url: "/graphql", anonymous: true }),
+					{ snapshot: "latest" },
+				),
+			});
+			cleanups.push(() => {
+				apollo.stop();
+				client.dispose();
+			});
+			return apollo;
+		};
+		const watch = (client: ApolloClient) => {
+			const values: number[] = [];
+			client
+				.subscribe({
+					query: TICKS,
+					variables: { intervalMs: 1000 },
+					context: { queryDeduplication: false },
+				})
+				.subscribe((result) => {
+					if (result.data) values.push(result.data.ticks.n);
+				});
+			return values;
+		};
+		const emit = (n: number) => {
+			const data = { ticks: { __typename: "Tick", n, flaky: null } };
+			streams[0]?.enqueue(
+				new TextEncoder().encode(
+					`event: next\ndata: ${JSON.stringify({ data })}\n\n`,
+				),
+			);
+		};
+		const a = open();
+		const b = open();
+		cleanups.push(() => runtime.dispose());
+		const first = watch(a);
+		await waitFor(() => streams.length === 1);
+		emit(1);
+		emit(2);
+		await waitFor(() => first.length === 2);
+		const second = watch(b);
+		const local = watch(a);
+		await waitFor(() => second.length === 1 && local.length === 1);
+		emit(3);
+		await waitFor(
+			() => second.length === 2 && local.length === 2 && first.length === 3,
+		);
+		expect(first).toEqual([1, 2, 3]);
+		expect(second).toEqual([2, 3]);
+		expect(local).toEqual([2, 3]);
+		expect(streams).toHaveLength(1);
+	});
+
 	it("delivers typed results and releases the consumer on unsubscribe", async () => {
 		const tag = uniqueTag("apa");
 		const { client } = setup(tag);

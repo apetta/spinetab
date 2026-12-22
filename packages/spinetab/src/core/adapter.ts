@@ -26,6 +26,8 @@ export interface RuntimeAdapter<
 > {
 	readonly kind: string;
 	readonly version: number;
+	/** Default "shared". Isolate stream lifetimes, require a baseline for midstream joins, or opt out. */
+	snapshotMode?(spec: C): "shared" | "isolated" | "midstream" | false;
 	/** Reject unknown or unsupported options with `unsupported-option` and a path. */
 	validateConnection?(spec: unknown): asserts spec is C;
 	validateSubscription?(spec: unknown): asserts spec is S;
@@ -115,6 +117,10 @@ export interface AdapterConnection<
 		payload: P,
 		options: { id: string; signal: AbortSignal; timeoutMs: number },
 	): Promise<CommandOutcome<R>>;
+	/** Drop a spent connection when the last consumer leaves, without lingering. */
+	readonly retireWhenUnused?: boolean;
+	/** An application invalidated this exact canonical resource key. */
+	invalidate?(key: string): void;
 	/** Coordinated return check: liveness probe or reopen of repeatable work. */
 	probe?(): void;
 	/** Explicit fresh attempt series after retry-exhausted, failed or auth-blocked. */
@@ -162,6 +168,8 @@ export interface SubscriptionSink<E = unknown> {
 	error(error: SerialisedError): void;
 	complete(): void;
 	continuity(reason: ContinuityReason, detail?: ContinuityDetail): void;
+	/** A restart has begun but no continuity outcome is known yet. */
+	suspendSnapshot?(): void;
 	/** After this, `share: "before-start"` joiners are rejected. */
 	started(): void;
 }

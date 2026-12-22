@@ -221,13 +221,20 @@ describe("grant lifetime with anonymous pages in the scope", () => {
 		answer(provider, 0, { ok: true, credentials: grant("t1"), revision: 1 });
 		await settle(clock);
 		expect(first.value).toEqual(grant("t1"));
+		provider.subscribe("topic", {
+			adapter: "spinetab:invalidations",
+			connection: {},
+			subscription: ["updates"],
+		});
+		await settle(clock);
+		expect(provider.ofType("error")).toHaveLength(0);
 		provider.send({ t: "unsubscribe", c: "a" });
 		await settle(clock);
 		clock.advance(1);
 		await settle(clock);
 		clock.advance(1);
 		await settle(clock);
-		// The provider group is closed; only the anonymous group remains.
+		// The provider group is closed; only anonymous and local notice groups remain.
 		const next = await open(provider, "https://app.test/b", "b");
 		const second = track(next.credentials("connect"));
 		await settle(clock);

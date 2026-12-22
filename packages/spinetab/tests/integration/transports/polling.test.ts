@@ -12,7 +12,12 @@ import type {
 	CredentialRequest,
 	SpinetabClient,
 } from "../../../src/core/types.ts";
-import { pollEvery, polling } from "../../../src/transports/polling/index.ts";
+import {
+	pollEvery,
+	polling,
+	readOnce,
+	sharedRead,
+} from "../../../src/transports/polling/index.ts";
 import { pollingAdapter } from "../../../src/transports/polling/runtime.ts";
 import { byId, fault, sleep, tab, uniqueId, waitFor } from "../core/helpers.ts";
 
@@ -169,6 +174,24 @@ describe("polling against the fixture", () => {
 			3_000,
 		);
 		expect((await byId(origin, id)).stats.inFlight).toBe(0);
+	});
+
+	it("does not retry a rejected provider revision when a one-shot read is repeated", async () => {
+		const shared = runtime({ fixtureAuthSwitch: true });
+		const id = uniqueId("rejected");
+		const { client } = open(shared, {
+			scope: "carol",
+			credentialRevision: 1,
+			credentials: () => ({
+				headers: { authorization: "Bearer revoked-carol-1" },
+			}),
+		});
+		const feed = sharedRead(`/poll/value?id=${id}`, { key: ["orders", id] });
+		for (let i = 0; i < 2; i++)
+			await expect(readOnce(client, feed)).rejects.toMatchObject({
+				code: "upstream-error",
+			});
+		expect((await byId(origin, id)).stats.requests).toBe(1);
 	});
 
 	it("merges credentials.headers per read and blocks on a rejected revision without spinning", async () => {

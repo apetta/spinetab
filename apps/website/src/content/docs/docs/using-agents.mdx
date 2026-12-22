@@ -17,7 +17,9 @@ First inspect the framework, installed versions, data library and API. Read http
 
 Follow the app's conventions and retain its data library's hooks. Read the credentials and continuity guides before handling private data or recovery.
 
-Run relevant checks. Verify matching subscriptions in two tabs share one connection or polling schedule, and check cleanup. Report per-tab fallback and anything you could not verify.`}
+For HTTP reads, choose refresh after a save, polling or both. For live feeds, check what a new tab should see before the next event.
+
+Run relevant checks. Verify sharing in two tabs using actual requests or connections. Check cleanup and any save or late-join behaviour. Report per-tab fallback and anything you could not verify.`}
 />
 
 ## Give your agent the docs

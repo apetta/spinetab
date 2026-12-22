@@ -29,7 +29,8 @@ const request = (value: unknown): boolean =>
 	optional((share) => share === "always" || share === "before-start")(
 		value.share,
 	) &&
-	optional(bool)(value.stateful);
+	optional(bool)(value.stateful) &&
+	optional(str)(value.snapshot);
 
 const pageShapes: Record<PageMessage["t"], Validator> = {
 	hello: {

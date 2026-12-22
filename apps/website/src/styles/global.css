@@ -502,6 +502,31 @@ h2 {
 	color: var(--muted);
 	font-size: 0.95rem;
 }
+.shared-reads {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem 2rem;
+	margin-top: 2rem;
+}
+.shared-reads div {
+	flex: 1 1 25rem;
+	max-width: 40rem;
+}
+.shared-reads h3 {
+	font-size: 1.35rem;
+	margin: 0;
+}
+.shared-reads p {
+	margin: 0.4rem 0 0;
+	color: var(--muted);
+}
+.edits-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+}
 .comparison-panels {
 	display: flex;
 	gap: 1.5rem;

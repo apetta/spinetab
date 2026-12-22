@@ -1,6 +1,6 @@
 ---
 title: Apollo Client
-description: Route Apollo Client 4 subscriptions through Spinetab with one split link; queries, mutations and the cache stay with Apollo.
+description: Share Apollo Client 4 subscriptions and opt into shared HTTP queries and polling with a separate cache in each tab.
 ---
 
 [Complete examples for your app](/docs/recipes/apollo/) include configuration,
@@ -8,8 +8,12 @@ components and cleanup. This page covers the integration API.
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Keep Apollo's hooks and cache. The Spinetab link handles subscription operations;
-queries and mutations continue through your HTTP link.
+Each tab keeps its own Apollo cache. Choose the operations to share.
+
+- [Queries over HTTP](#share-a-query) can refresh after a save or on a timer.
+  You only need your existing HTTP endpoint.
+- [Subscriptions](#share-subscriptions) use GraphQL over WebSocket or SSE.
+  Other operations on the split link continue through your HTTP link.
 
 These examples assume the [bundler plugin and client](/docs/getting-started/) are
 already set up.
@@ -17,6 +21,8 @@ already set up.
 ```sh
 pnpm add spinetab @apollo/client rxjs graphql
 ```
+
+## Share subscriptions
 
 Declare `anonymous: true` or `credentials` in `live.ts`, as on the
 [GraphQL](/docs/protocols/graphql/) page; the plugin registers the GraphQL adapter
@@ -126,7 +132,59 @@ Apollo wrapper integration.
 If you only need GraphQL subscription results without Apollo, use a
 [direct subscription recipe](/docs/recipes/direct/) with your UI library.
 
+## Share a query
+
+Use `bindApolloQuery` to run a repeatable HTTP query on join, on invalidation
+and optionally on a schedule. Each tab writes successful results into its own
+Apollo cache. To see a working mutation and refresh together, choose
+**GraphQL queries over HTTP** in the [Apollo recipes](/docs/recipes/apollo/).
+
+```ts
+import { gql, type TypedDocumentNode } from "@apollo/client";
+import { bindApolloQuery } from "spinetab/apollo";
+
+const query: TypedDocumentNode<{ queue: { open: number } }, { id: string }> =
+  gql`
+    query Queue($id: ID!) {
+      queue(id: $id) {
+        open
+      }
+    }
+  `;
+const variables = { id: "42" };
+const key = ["queue", variables.id] as const;
+const binding = bindApolloQuery(spinetab, {
+  apollo,
+  url: "/graphql",
+  query,
+  variables,
+  key,
+  intervalMs: 5000,
+  onError: (error) => console.error(error),
+});
+```
+
+Use `useQuery(query, { variables, fetchPolicy: "cache-only" })` or an equivalent
+cache observer. Leave `pollInterval` off. Start the binding when the view mounts
+and call `binding.unsubscribe()` on teardown. After a successful mutation, call
+`await spinetab.invalidate(key)` from the writing tab.
+
+- The [shared read](/docs/transports/polling/#refresh-after-a-write) sends a
+  JSON POST with Apollo's transformed document and variables. It bypasses
+  Apollo links. Use plain JSON variables. Set cookies or provider headers as for other HTTP reads.
+  Use ordinary Apollo queries for custom link behaviour, local fields or
+  incremental responses, and directives handled by Apollo links.
+- Supply one server query and return a complete result. GraphQL errors go to
+  `onError` and prevent that result from being written. `onStatus` reports
+  connection and continuity changes. Use `whileHidden: true` to include
+  background tabs. Omit `intervalMs` to refresh only on join and invalidation.
+- The plugin recognises the named import. In a custom worker, include
+  `pollingAdapter()` from `spinetab/polling/runtime`.
+
 ## Default behaviour
+
+The following defaults apply to the subscription link. Shared HTTP queries
+require complete results and report errors through the binding.
 
 | Behaviour            | Default                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -136,6 +194,14 @@ If you only need GraphQL subscription results without Apollo, use a
 | `unknown` continuity | Reported to `onContinuity`, never injected into results                                                                |
 | Teardown             | The Spinetab subscription is released when Apollo tears the operation down                                             |
 | Other operations     | A query or mutation that reaches the Spinetab link errors with `unsupported-option`                                    |
+
+For subscriptions where each result is complete, set `snapshot: "latest"`
+on the Spinetab link. A new tab then receives the latest event on joining.
+Apollo can combine identical subscriptions within one client before the link
+sees them. To receive the snapshot in a second observer on that client, pass
+`context: { queryDeduplication: false }` to the subscription.
+[Snapshot delivery](/docs/concepts/continuity/#snapshots-for-late-subscribers)
+and recovery are separate options.
 
 Configure `reconcile` for automatic recovery after overflow or a reconnect with
 uncertain delivery. The link keeps the operation open and runs your policy;

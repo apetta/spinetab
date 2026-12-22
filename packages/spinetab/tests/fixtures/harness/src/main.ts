@@ -7,6 +7,8 @@ import {
 	type DeliveryLimits,
 	type DiagnosticEvent,
 	type Json,
+	type ResourceKey,
+	reconcileLatest,
 	type SpinetabClient,
 	type SpinetabOptions,
 	type Subscription,
@@ -298,6 +300,7 @@ const harness = {
 		request: PollingOptions | RawRequest,
 		consumer?: Partial<PollingConsumerOptions> | Json,
 		extra: { repeatable?: boolean } = {},
+		latest = false,
 	): string {
 		const entry: Entry = {
 			handle: undefined as unknown as Subscription<unknown>,
@@ -320,14 +323,16 @@ const harness = {
 				: { consumer: consumer as ConsumerJson }
 			: {
 					consumer: {
-						intervalMs: 1_000,
+						...("key" in request ? {} : { intervalMs: 1_000 }),
 						...(consumer as Partial<PollingConsumerOptions> | undefined),
 					},
 				};
+		let recovery: ReturnType<typeof reconcileLatest> | undefined;
 		entry.handle = current().subscribe(
 			feed,
 			{
 				next: (data, meta) => {
+					recovery?.onEvent();
 					const { runtimeId, generation } = current().status.get();
 					entry.events.push({
 						data,
@@ -347,6 +352,7 @@ const harness = {
 			},
 			consumerOptions,
 		);
+		if (latest) recovery = reconcileLatest(entry.handle);
 		return entry.handle.id;
 	},
 	events: (name: string) => record(name).events,
@@ -356,6 +362,7 @@ const harness = {
 	subscriptionStatus: (name: string) => record(name).handle.status.get(),
 	continuity: (name: string) => record(name).handle.status.get().continuity,
 	errors: (name: string) => record(name).errors,
+	invalidate: (key: ResourceKey) => current().invalidate(key),
 	unsubscribe: (name: string) => record(name).handle.unsubscribe(),
 	update: (name: string, consumer: PollingConsumerOptions) =>
 		record(name).handle.update({ ...consumer }),

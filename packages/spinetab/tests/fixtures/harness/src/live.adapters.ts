@@ -14,6 +14,13 @@ import { websocketAdapter } from "./adapters/websocket";
 // Runtime adapters shared by the harness worker (live.worker.ts) and the lazy
 // local runtime (live.local.ts): every slice's adapter, selected explicitly as
 // an application's worker entry would.
+export const reducers = {
+	ticks: {
+		initial: () => [] as number[],
+		reduce: (state: number[], n: number) => [...state.slice(-19), n],
+	},
+};
+
 export const adapters = [
 	pollingAdapter,
 	websocketAdapter(websocketRuntime),
