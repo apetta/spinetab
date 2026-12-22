@@ -3,7 +3,8 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: daily
+      interval: weekly
+      day: monday
       time: "06:17"
       timezone: Europe/London
     open-pull-requests-limit: 5
@@ -27,7 +28,8 @@ updates:
       - /
       - /.github/actions/*
     schedule:
-      interval: daily
+      interval: weekly
+      day: wednesday
       time: "06:17"
       timezone: Europe/London
     open-pull-requests-limit: 2
