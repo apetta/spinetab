@@ -17,7 +17,8 @@ CHECK = "Lint, Typecheck, Test, E2E"
 REVIEWER = "spinetab-agent[bot]"
 REVIEW_APP_ID = 5362510
 REVIEW_CHECK = "Review"
-MAX_EVIDENCE_CHARACTERS = 1_200_000
+MAX_REVIEW_FILES = 100
+MAX_CHANGED_LINES = 5_000
 MARKER = "<!-- spinetab-maintenance-review -->"
 AUTHORISATION = "<!-- spinetab-maintenance-authorisation -->"
 SUPERVISOR_APP = {"id": 1144995, "slug": "chatgpt-codex-connector"}
@@ -169,7 +170,11 @@ def eligible(pr, files, supervisor=None):
     if author == "apetta":
         require(pr["head"]["ref"].startswith(("claude/", "codex/")), "Unexpected agent branch")
         require(manual or "agent:ready" in {label["name"] for label in pr["labels"]}, "Missing agent:ready label")
-    require(0 < len(files) == pr["changed_files"] <= 40, "Incomplete or oversized change")
+    require(0 < len(files) == pr["changed_files"], "Incomplete file list")
+    require(len(files) <= MAX_REVIEW_FILES, f"Review exceeds {MAX_REVIEW_FILES} files")
+    counts = (pr.get("additions"), pr.get("deletions"))
+    require(all(type(count) is int and count >= 0 for count in counts), "Missing or invalid change counts")
+    require(sum(counts) <= MAX_CHANGED_LINES, f"Review exceeds {MAX_CHANGED_LINES} changed lines")
     for item in files:
         for path in (item["filename"], item.get("previous_filename", item["filename"])):
             parts = path.split("/")
@@ -375,7 +380,6 @@ def prepare():
                     record["patch"] = patch
                     del record["after"]
                 encoded = json.dumps(evidence, indent=2)
-            require(len(encoded) <= MAX_EVIDENCE_CHARACTERS, "Review is too large; split the change")
             require(all(len(line) <= 8000 for line in encoded.splitlines()), "Long evidence lines need human review")
             current(pr["number"], pr["head"]["sha"], main, supervisor_comment_id=supervisor_id)
             Path("review-input.json").write_text(encoded)
