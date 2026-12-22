@@ -30,7 +30,7 @@ class GuardTests(unittest.TestCase):
                                              "REVIEW_TOKEN": "synthetic-review-token"})
         environment.start()
         self.addCleanup(environment.stop)
-        self.pr = {"number": 12, "state": "open", "draft": False, "changed_files": 1,
+        self.pr = {"number": 12, "state": "open", "draft": False, "changed_files": 1, "additions": 1, "deletions": 0,
                    "user": {"login": "apetta"}, "labels": [{"name": "agent:ready"}],
                    "base": {"ref": "main", "repo": {"full_name": review.REPO}},
                    "head": {"ref": "claude/fix-recovery", "sha": "a" * 40,
@@ -48,6 +48,24 @@ class GuardTests(unittest.TestCase):
 
     def test_agent_change_is_eligible(self):
         self.check()
+
+    def test_review_size_limits_include_both_boundaries(self):
+        self.files = [{"filename": f"src/file{i}.ts", "status": "modified"} for i in range(100)]
+        self.pr.update(changed_files=100, additions=3000, deletions=2000)
+        self.check()
+        self.pr["deletions"] += 1
+        with self.assertRaisesRegex(ValueError, "5000 changed lines"):
+            self.check()
+        self.pr.update(changed_files=101, additions=1, deletions=100)
+        self.files.append({"filename": "src/extra.ts", "status": "modified"})
+        with self.assertRaisesRegex(ValueError, "100 files"):
+            self.check()
+
+    def test_review_requires_valid_github_line_counts(self):
+        for field in ("additions", "deletions"):
+            for invalid in (None, -1, True, "1"):
+                with self.subTest(field=field, invalid=invalid), self.assertRaisesRegex(ValueError, "change counts"):
+                    review.eligible({**self.pr, field: invalid}, self.files)
 
     def test_dependabot_does_not_need_agent_label(self):
         self.pr["user"]["login"] = "dependabot[bot]"
@@ -966,7 +984,7 @@ class PrepareEvidenceTests(unittest.TestCase):
             "before": ["old();\n"], "after": ["new();\n"],
         })
 
-    def test_large_source_keeps_complete_base_and_every_change_within_packet_cap(self):
+    def test_large_source_keeps_complete_base_and_every_change(self):
         before = "".join(f"\t\t\t\t\t\tunchanged_line_{i:04d}(value);\n" for i in range(6200)) + "old_tail()"
         after = before.replace("unchanged_line_2000(value);", "changed_line_2000(value);")
         after = after.replace("unchanged_line_6000(value);", "changed_line_6000(value);")
@@ -993,38 +1011,38 @@ class PrepareEvidenceTests(unittest.TestCase):
         self.assertIsNone(evidence)
         self.assertFalse(any(call.kwargs.get("ready") == "true" for call in outputs))
 
-    def test_large_complete_bases_fit_the_expanded_packet_cap(self):
-        before = "".join(f"\t\t\t\t\t\tunchanged_line_{i:04d}(value);\n" for i in range(6200))
-        after = before.replace("unchanged_line_2000(value);", "changed_line_2000(value);")
-        evidence, outputs = self.prepare(["packages/spinetab/src/one.ts", "packages/spinetab/src/two.ts"], before, after)
-        self.assertIsNotNone(evidence)
-        self.assertTrue(any(call.kwargs.get("ready") == "true" for call in outputs))
-        self.assertGreater(len(json.dumps(evidence, indent=2)), 600000)
-        self.assertLessEqual(len(json.dumps(evidence, indent=2)), 1_200_000)
-        for record in evidence["files"]:
-            self.assertEqual(set(record), {"path", "status", "before", "patch"})
-            self.assertEqual("".join(record["before"]), before)
-            self.assertIn("-\t\t\t\t\t\tunchanged_line_2000(value);\n", record["patch"])
-            self.assertIn("+\t\t\t\t\t\tchanged_line_2000(value);\n", record["patch"])
-
-    def test_packet_cap_includes_the_boundary_and_rejects_one_character_over(self):
-        paths = ["packages/spinetab/src/example.ts"]
-        evidence, _ = self.prepare(paths, "old();\n", "new();\n")
-        size = len(json.dumps(evidence, indent=2))
-        with patch.object(review, "MAX_EVIDENCE_CHARACTERS", size):
-            accepted, outputs = self.prepare(paths, "old();\n", "new();\n")
-        self.assertEqual(accepted, evidence)
-        self.assertTrue(any(call.kwargs.get("ready") == "true" for call in outputs))
-        with patch.object(review, "MAX_EVIDENCE_CHARACTERS", size - 1):
-            rejected, outputs = self.prepare(paths, "old();\n", "new();\n")
-        self.assertIsNone(rejected)
-        self.assertFalse(any(call.kwargs.get("ready") == "true" for call in outputs))
-
-    def test_large_complete_bases_still_exceed_packet_cap(self):
+    def test_large_unchanged_context_does_not_block_small_changes(self):
         before = "".join(f"\t\t\t\t\t\tunchanged_line_{i:04d}(value);\n" for i in range(6200))
         after = before.replace("unchanged_line_2000(value);", "changed_line_2000(value);")
         paths = [f"packages/spinetab/src/{name}.ts" for name in ("one", "two", "three", "four")]
         evidence, outputs = self.prepare(paths, before, after)
+        self.assertTrue(any(call.kwargs.get("ready") == "true" for call in outputs))
+        self.assertGreater(len(json.dumps(evidence, indent=2)), 1_200_000)
+        self.assertEqual([record["path"] for record in evidence["files"]], paths)
+        for record in evidence["files"]:
+            self.assertEqual("".join(record["before"]), before)
+            self.assertIn("-\t\t\t\t\t\tunchanged_line_2000(value);\n", record["patch"])
+            self.assertIn("+\t\t\t\t\t\tchanged_line_2000(value);\n", record["patch"])
+
+    def test_packet_cap_includes_the_boundary_and_rejects_one_byte_over(self):
+        paths = ["packages/spinetab/src/example.ts"]
+        evidence, _ = self.prepare(paths, "old();\n", "new();\n")
+        size = len(json.dumps(evidence, indent=2).encode("utf-8"))
+        with patch.object(review, "MAX_EVIDENCE_BYTES", size):
+            accepted, outputs = self.prepare(paths, "old();\n", "new();\n")
+        self.assertEqual(accepted, evidence)
+        self.assertTrue(any(call.kwargs.get("ready") == "true" for call in outputs))
+        with patch.object(review, "MAX_EVIDENCE_BYTES", size - 1):
+            rejected, outputs = self.prepare(paths, "old();\n", "new();\n")
+        self.assertIsNone(rejected)
+        self.assertFalse(any(call.kwargs.get("ready") == "true" for call in outputs))
+
+    def test_unchanged_renames_count_towards_the_review_input_limit(self):
+        text = "x" * 1999 + "\n"
+        source = text * 100
+        paths = [{"filename": f"new/{i}.ts", "previous_filename": f"old/{i}.ts", "status": "renamed"}
+                 for i in range(6)]
+        evidence, outputs = self.prepare(paths, source, source)
         self.assertIsNone(evidence)
         self.assertFalse(any(call.kwargs.get("ready") == "true" for call in outputs))
 
