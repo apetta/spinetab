@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/apetta/spinetab/compare/v0.2.1...v0.3.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* Custom implementations and typed mocks of SpinetabClient must implement invalidate(key: ResourceKey): Promise<void>. Clients returned by createSpinetab already provide it.
+
+### Features
+
+* share HTTP reads, refreshes and subscription snapshots across tabs ([2bcac8c](https://github.com/apetta/spinetab/commit/2bcac8c3f828bafa4db85d768630c551bec8a28d))
+
 ## [0.2.1](https://github.com/apetta/spinetab/compare/v0.2.0...v0.2.1) (2026-10-23)
 
 
