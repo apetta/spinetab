@@ -2,9 +2,9 @@
 	"name": "spinetab-workspace",
 	"version": "0.0.0",
 	"devDependencies": {
-		"@biomejs/biome": "2.6.11",
+		"@biomejs/biome": "2.6.12",
 		"husky": "9.1.7",
-		"lint-staged": "17.7.0",
+		"lint-staged": "17.7.1",
 		"prettier": "3.10.3",
 		"turbo": "2.11.17"
 	},
