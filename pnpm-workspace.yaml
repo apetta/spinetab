@@ -21,10 +21,17 @@ skills:
 # below the GHSA-37g9-w4hg-h9qr fix in 8.23.0. Remove each ws override once the
 # release we use allows ws 8.23.0 or later.
 #
-# svgo 4.1.0 and css-select 6 allow only css-what ^7, below the fix in 8.1.0
-# for GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff. css-what 8
-# keeps the same API but ships as ESM only. Remove these overrides once the svgo
+# svgo 4.1.0 allows only css-what ^7, below the fix in 8.1.0 for
+# GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff. css-what 8
+# keeps the same API but ships as ESM only. Remove this override once the svgo
 # release we use allows css-what 8.1.0 or later.
+#
+# svgo 4.1.0 allows only css-select ^6, which depends on domutils ^3, below the
+# fixes in 4.1.0 for GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr and related
+# advisories. css-select 7 depends on domutils ^4.0.2 and css-what ^8, and keeps
+# the `is`, `selectAll` and `selectOne` functions and adapter interface that
+# svgo uses, but ships as ESM only. Remove this override once the svgo release
+# we use allows css-select 7 or later.
 #
 # @types/jsdom 27 allows only parse5 ^7, below the GHSA-wp8c-jm64-5g84 fix in
 # 8.1.1. It imports only the `Token` types, which parse5 8 keeps. Remove this
@@ -34,7 +41,7 @@ overrides:
   miniflare>ws: 8.23.1
   engine.io-client>ws: 8.23.1
   svgo>css-what: 8.1.0
-  css-select>css-what: 8.1.0
+  svgo>css-select: 7.0.0
   "@types/jsdom>parse5": 8.1.1
 
 # astro2tsx pins @emnapi/core 1.11.3 but leaves @emnapi/runtime to peer
