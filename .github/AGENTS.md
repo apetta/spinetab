@@ -23,6 +23,10 @@ Paths below are relative to `.github/`. Current policy lives in
   This lane reviews only; it never auto-merges.
 - Changed head/base commits or CI attempts invalidate review evidence. Resolve
   the guard's actual rejection rather than fabricating markers or bypassing it.
+- Estimate each `pnpm-lock.yaml` patch with the `difflib.unified_diff` call in
+  `maintenance/review.py`, including diff context. It must be fewer than
+  100,000 characters. Split larger dependency batches into serial PRs before
+  full validation.
 - Implementation handoffs use `maintenance-handoff.yml`: a verified supervisor
   connector comment starts with `<!-- spinetab-maintenance-handoff -->`, then
   `Head: FULL_SHA`, `Base: FULL_SHA`, a blank line and the task. This delivers work
