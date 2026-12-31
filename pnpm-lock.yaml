@@ -164,8 +164,8 @@ settings:
 
 overrides:
   miniflare>undici: 7.30.1
-  miniflare>ws: 8.23.1
-  engine.io-client>ws: 8.23.1
+  miniflare>ws: 8.23.4
+  engine.io-client>ws: 8.23.4
   svgo>css-what: 8.1.0
   svgo>css-select: 7.0.0
   '@types/jsdom>parse5': 8.1.1
@@ -426,7 +426,7 @@ importers:
     devDependencies:
       graphql-ws:
         specifier: 6.5.0
-        version: 6.5.0(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.1)
+        version: 6.5.0(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.4)
       superjson:
         specifier: 2.2.7
         version: 2.2.7
@@ -4616,18 +4616,6 @@ packages:
     resolution: {integrity: sha512-42AtmgqjV+X1VpdOfyTGOYRi0/zsoLqtXQckTmqTeybT+BDIbM/Guxo7x3pE2vtpr1ok6xRqM9OpBe+Jyoqyww==}
     engines: {node: '>=18'}
 
-  ws@8.23.1:
-    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
-    engines: {node: '>=10.0.0'}
-    peerDependencies:
-      bufferutil: ^4.0.1
-      utf-8-validate: '>=5.0.2'
-    peerDependenciesMeta:
-      bufferutil:
-        optional: true
-      utf-8-validate:
-        optional: true
-
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
@@ -6876,7 +6864,7 @@ snapshots:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@10.2.2)
       engine.io-parser: 5.2.3
-      ws: 8.23.1
+      ws: 8.23.4
       xmlhttprequest-ssl: 2.1.2
     transitivePeerDependencies:
       - bufferutil
@@ -7043,13 +7031,6 @@ snapshots:
     dependencies:
       graphql: 17.1.0
       tslib: 2.8.1
-
-  graphql-ws@6.5.0(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.1):
-    dependencies:
-      graphql: 17.1.0
-    optionalDependencies:
-      crossws: 0.3.5
-      ws: 8.23.1
 
   graphql-ws@6.5.0(crossws@0.3.5)(graphql@17.1.0)(ws@8.23.4):
     dependencies:
@@ -7736,7 +7717,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.19.5)
       undici: 7.30.1
       workerd: 1.20261217.1
-      ws: 8.23.1
+      ws: 8.23.4
       youch: 4.1.0-beta.10
       zod: 4.6.6
     transitivePeerDependencies:
@@ -8859,8 +8840,6 @@ snapshots:
       ansi-styles: 6.2.3
       string-width: 7.2.0
       strip-ansi: 7.2.0
-
-  ws@8.23.1: {}
 
   ws@8.23.4: {}
 
